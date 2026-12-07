@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.1</title>
+  <title>Golf Scorecard & Stat Tracker v2.2</title>
   <style>
     :root {
       --bg: #07130e;
@@ -54,7 +54,6 @@
     }
     .title { font-size: 16px; font-weight: 700; white-space: nowrap; }
     
-    /* Top Summary Button - Never blocked by Safari bottom bar */
     .top-summary-btn {
       background: #10b981;
       color: #042f2e;
@@ -94,7 +93,7 @@
       touch-action: manipulation;
     }
     .hole-pill .h-num { font-size: 11px; color: var(--text-dim); }
-    .hole-pill .h-par { font-size: 15px; font-weight: 700; color: #fff; }
+    .hole-pill .h-par { font-size: 14px; font-weight: 700; color: #fff; }
     .hole-pill.active {
       background: var(--accent);
       border-color: var(--accent);
@@ -257,7 +256,7 @@
       font-weight: 800;
     }
 
-    /* Overlay Modal with z-index 99999 */
+    /* Overlay Modal */
     .summary-overlay {
       position: fixed;
       inset: 0;
@@ -297,16 +296,21 @@
     }
     .sum-box .sub { font-size: 11px; text-transform: uppercase; color: var(--text-dim); }
     .sum-box .big { font-size: 24px; font-weight: 800; color: #fff; margin-top: 4px; }
+    
+    .csv-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+    }
   </style>
 </head>
 <body>
 
   <div class="top-bar">
     <div class="logo-area">
-      <span class="badge">V2.1</span>
+      <span class="badge">V2.2</span>
       <span class="title">Scorecard</span>
     </div>
-    <!-- Direct header button that Safari floating bars cannot block -->
     <button type="button" class="top-summary-btn" id="btnTopSummary">📊 Summary</button>
   </div>
 
@@ -468,29 +472,41 @@
         </div>
       </div>
 
-      <div style="display: flex; gap: 10px; margin-top: 14px;">
-        <button class="nav-action-btn" type="button" onclick="closeSummary()">Return</button>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
+        <button class="nav-action-btn csv-btn" type="button" onclick="exportToCSV()">📥 Export to CSV</button>
         <button class="nav-action-btn done-btn" type="button" onclick="resetRound()">Start New Round</button>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <button class="nav-action-btn" style="width: 100%;" type="button" onclick="closeSummary()">Return to Scorecard</button>
       </div>
     </div>
   </div>
 
   <script>
     let activeHole = 1;
-    const defaultData = Array.from({length: 18}, (_, i) => ({
-      hole: i + 1,
-      par: 4,
-      yards: 380,
-      teeClub: 'Driver (Big Bertha)',
-      fairway: 'yes',
-      shot2Yards: '',
-      shot2Club: '',
-      shot3Yards: '',
-      shot3Club: '',
-      gir: 'yes',
-      putts: 2,
-      score: 4
-    }));
+
+    // Standard Championship Par 72 Course Layout Template
+    const defaultData = [
+      { hole: 1,  par: 4, yards: 380, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 2,  par: 4, yards: 405, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 3,  par: 3, yards: 165, teeClub: '7-Iron',              fairway: 'na',  shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 3 },
+      { hole: 4,  par: 4, yards: 370, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 5,  par: 5, yards: 515, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 5 },
+      { hole: 6,  par: 4, yards: 390, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 7,  par: 3, yards: 180, teeClub: '5-Wood',              fairway: 'na',  shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 3 },
+      { hole: 8,  par: 4, yards: 410, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 9,  par: 5, yards: 525, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 5 },
+      { hole: 10, par: 4, yards: 385, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 11, par: 4, yards: 395, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 12, par: 3, yards: 155, teeClub: '8-Iron',              fairway: 'na',  shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 3 },
+      { hole: 13, par: 4, yards: 415, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 14, par: 5, yards: 530, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 5 },
+      { hole: 15, par: 4, yards: 360, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 16, par: 4, yards: 420, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 4 },
+      { hole: 17, par: 3, yards: 175, teeClub: '7-Iron',              fairway: 'na',  shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 3 },
+      { hole: 18, par: 5, yards: 540, teeClub: 'Driver (Big Bertha)', fairway: 'yes', shot2Yards: '', shot2Club: '', shot3Yards: '', shot3Club: '', gir: 'yes', putts: 2, score: 5 }
+    ];
 
     let roundData = defaultData;
 
@@ -511,7 +527,6 @@
         renderNav();
         loadHole(1);
 
-        // Bind explicit dual touch and click listeners directly to both Done buttons
         const topBtn = document.getElementById('btnTopSummary');
         const btmBtn = document.getElementById('btnBottomDone');
 
@@ -544,7 +559,7 @@
           const d = document.createElement('div');
           d.className = `hole-pill ${h.hole === activeHole ? 'active' : ''}`;
           d.onclick = () => loadHole(h.hole);
-          d.innerHTML = `<span class="h-num">#${h.hole}</span><span class="h-par">P${h.par || 4}</span>`;
+          d.innerHTML = `<span class="h-num">#${h.hole}</span><span class="h-par" id="navPar_${h.hole}">P${h.par || 4}</span>`;
           nav.appendChild(d);
         });
       } catch (err) {
@@ -582,7 +597,7 @@
         if (pVal) pVal.textContent = (data.putts !== undefined && data.putts !== null) ? data.putts : 2;
 
         const sVal = document.getElementById('scoreVal');
-        if (sVal) sVal.textContent = (data.score !== undefined && data.score !== null) ? data.score : 4;
+        if (sVal) sVal.textContent = (data.score !== undefined && data.score !== null) ? data.score : (data.par || 4);
 
         document.querySelectorAll('#parBtns .select-btn').forEach((btn, idx) => {
           btn.classList.toggle('active', [3, 4, 5][idx] === (data.par || 4));
@@ -596,7 +611,11 @@
           btn.classList.toggle('active', ['yes', 'no'][idx] === (data.gir || 'yes'));
         });
 
-        renderNav();
+        // Update active class on top navigation rail
+        document.querySelectorAll('.hole-pill').forEach((pill, idx) => {
+          pill.classList.toggle('active', (idx + 1) === activeHole);
+        });
+
       } catch (err) {
         console.error("loadHole error:", err);
       }
@@ -616,9 +635,18 @@
       try {
         if (!roundData[activeHole - 1]) return;
         roundData[activeHole - 1].par = Number(p);
+        
+        // Auto adjust fairway selection if switching to Par 3
         if (p === 3 && roundData[activeHole - 1].fairway !== 'na') {
           roundData[activeHole - 1].fairway = 'na';
+        } else if (p !== 3 && roundData[activeHole - 1].fairway === 'na') {
+          roundData[activeHole - 1].fairway = 'yes';
         }
+
+        // Live update the top pill label immediately
+        const parLabel = document.getElementById(`navPar_${activeHole}`);
+        if (parLabel) parLabel.textContent = `P${p}`;
+
         saveRound();
         loadHole(activeHole);
       } catch (err) {
@@ -667,7 +695,7 @@
       try {
         if (!roundData[activeHole - 1]) return;
         let cur = parseInt(roundData[activeHole - 1].score, 10);
-        if (isNaN(cur)) cur = 4;
+        if (isNaN(cur)) cur = roundData[activeHole - 1].par || 4;
         let s = cur + delta;
         if (s < 1) s = 1;
         roundData[activeHole - 1].score = s;
@@ -699,7 +727,6 @@
 
     function openSummary() {
       const modal = document.getElementById('summaryModal');
-      // Guarantee modal visibility immediately
       if (modal) {
         modal.style.display = 'block';
         modal.scrollTop = 0;
@@ -780,12 +807,69 @@
       }
     }
 
+    function exportToCSV() {
+      try {
+        const headers = [
+          "Hole",
+          "Par",
+          "Yards",
+          "Tee Club",
+          "Fairway Hit",
+          "Shot 2 Yards",
+          "Shot 2 Club",
+          "Shot 3 Yards",
+          "Shot 3 Club",
+          "GIR",
+          "Putts",
+          "Score",
+          "Diff"
+        ];
+
+        const rows = roundData.map(h => {
+          const sc = parseInt(h.score, 10) || h.par;
+          const diff = sc - h.par;
+          const diffStr = diff === 0 ? "E" : (diff > 0 ? `+${diff}` : `${diff}`);
+          return [
+            h.hole,
+            h.par,
+            h.yards || '',
+            `"${(h.teeClub || '').replace(/"/g, '""')}"`,
+            h.fairway,
+            h.shot2Yards || '',
+            `"${(h.shot2Club || '').replace(/"/g, '""')}"`,
+            h.shot3Yards || '',
+            `"${(h.shot3Club || '').replace(/"/g, '""')}"`,
+            h.gir,
+            h.putts,
+            sc,
+            diffStr
+          ].join(",");
+        });
+
+        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+        const encodedUri = encodeURI(csvContent);
+        
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `golf_scorecard_${dateStr}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+      } catch (err) {
+        console.error("CSV Export error:", err);
+        alert("Unable to generate CSV file.");
+      }
+    }
+
     function resetRound() {
       try {
         if (confirm("Reset and clear scorecard for a brand new round?")) {
           roundData = JSON.parse(JSON.stringify(defaultData));
           saveRound();
           closeSummary();
+          renderNav();
           loadHole(1);
         }
       } catch (err) {
