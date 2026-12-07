@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.7</title>
+  <title>Golf Scorecard & Stat Tracker v2.8</title>
   <style>
     :root {
       --bg: #07130e;
@@ -43,28 +43,28 @@
       margin-bottom: 8px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--card-border);
-      gap: 8px;
+      gap: 6px;
     }
-    .logo-area { display: flex; align-items: center; gap: 6px; }
+    .logo-area { display: flex; align-items: center; gap: 4px; }
     .badge {
       background: var(--accent);
       color: #064e3b;
       font-weight: 800;
       font-size: 11px;
-      padding: 3px 6px;
+      padding: 3px 5px;
       border-radius: 4px;
       letter-spacing: 0.5px;
     }
-    .title { font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .title { font-size: 15px; font-weight: 700; white-space: nowrap; }
     
-    .top-btn-group { display: flex; gap: 6px; }
+    .top-btn-group { display: flex; gap: 5px; }
     .top-btn {
       background: var(--pill-bg);
       color: #e2e8f0;
       border: 1px solid var(--card-border);
-      padding: 6px 10px;
+      padding: 6px 8px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
@@ -74,6 +74,12 @@
       background: #10b981;
       color: #042f2e;
       border-color: #34d399;
+      font-weight: 800;
+    }
+    .top-btn.yardages {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
       font-weight: 800;
     }
 
@@ -286,7 +292,6 @@
       outline: none;
     }
     
-    /* Structured Row: [Hit: ___ yds] [Club Select] [GPS Button] */
     .shot-interactive-row {
       display: grid;
       grid-template-columns: 100px 1fr auto;
@@ -373,7 +378,7 @@
       border: 1px solid var(--card-border);
       border-radius: 14px;
       padding: 18px;
-      max-width: 680px;
+      max-width: 780px;
       margin: 10px auto 40px auto;
     }
     .modal-title { font-size: 22px; font-weight: 800; margin-bottom: 16px; text-align: center; color: #34d399; }
@@ -446,16 +451,70 @@
       cursor: pointer;
       margin-left: 10px;
     }
+
+    /* 5-Round Club Yardage Table Styling */
+    .club-matrix-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .club-matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 580px;
+    }
+    .club-matrix-table th, .club-matrix-table td {
+      padding: 10px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .club-matrix-table th {
+      background: #091a13;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+    }
+    .club-matrix-table td:first-child, .club-matrix-table th:first-child {
+      text-align: left;
+      padding-left: 10px;
+      font-weight: 700;
+      color: #fff;
+      position: sticky;
+      left: 0;
+      background: #0f231b;
+      z-index: 2;
+    }
+    .club-matrix-table th:first-child { background: #091a13; z-index: 3; }
+    .club-matrix-table tr:last-child td { border-bottom: none; }
+    .current-col {
+      background: rgba(16, 185, 129, 0.08);
+      color: #34d399;
+      font-weight: 800;
+    }
+    .has-data-val {
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .no-data-val {
+      color: #4b5563;
+    }
   </style>
 </head>
 <body>
 
   <div class="top-bar">
     <div class="logo-area">
-      <span class="badge">V2.7</span>
+      <span class="badge">V2.8</span>
       <span class="title">Scorecard</span>
     </div>
     <div class="top-btn-group">
+      <button type="button" class="top-btn yardages" id="btnClubYardages">🎯 Club Yardages</button>
       <button type="button" class="top-btn" id="btnRoundsHistory">📂 Rounds</button>
       <button type="button" class="top-btn summary" id="btnTopSummary">📊 Summary</button>
     </div>
@@ -505,15 +564,7 @@
       <div class="shot-interactive-row">
         <div class="hit-display-box empty" id="boxDriveHit">Hit: --</div>
         <select class="club-select" id="teeClub" onchange="updateHoleData('teeClub', this.value)">
-          <option value="Driver (Big Bertha)">Driver (Big Bertha)</option>
-          <option value="3-Wood">3-Wood</option>
-          <option value="5-Wood">5-Wood</option>
-          <option value="3-Hybrid">3-Hybrid</option>
-          <option value="4-Iron">4-Iron</option>
-          <option value="7-Iron">7-Iron</option>
-          <option value="8-Iron">8-Iron</option>
-          <option value="9-Iron">9-Iron</option>
-          <option value="Pitching Wedge">Pitching Wedge</option>
+          <!-- Populated from MASTER_CLUB_LIST -->
         </select>
         <button type="button" class="gps-action-btn" id="btnMarkTee" onclick="handleMarkTeeClick()">📍 Mark Tee</button>
       </div>
@@ -537,15 +588,7 @@
       <div class="shot-interactive-row">
         <div class="hit-display-box empty" id="boxShot2Hit">Hit: --</div>
         <select class="club-select" id="shot2Club" onchange="updateHoleData('shot2Club', this.value)">
-          <option value="">Select Club...</option>
-          <option value="3-Wood">3-Wood</option>
-          <option value="3-Hybrid">3-Hybrid</option>
-          <option value="4-Iron">4-Iron</option>
-          <option value="7-Iron">7-Iron</option>
-          <option value="8-Iron">8-Iron</option>
-          <option value="9-Iron">9-Iron</option>
-          <option value="Pitching Wedge">Pitching Wedge</option>
-          <option value="Sand Wedge">Sand Wedge</option>
+          <!-- Populated from MASTER_CLUB_LIST -->
         </select>
         <button type="button" class="gps-action-btn" id="btnAtBallShot2" onclick="handleAtBallShot2Click()" title="Calculate drive and start Shot 2 origin">📍 At Ball</button>
       </div>
@@ -559,13 +602,7 @@
       <div class="shot-interactive-row">
         <div class="hit-display-box empty" id="boxShot3Hit">Hit: --</div>
         <select class="club-select" id="shot3Club" onchange="updateHoleData('shot3Club', this.value)">
-          <option value="">Select Club...</option>
-          <option value="7-Iron">7-Iron</option>
-          <option value="8-Iron">8-Iron</option>
-          <option value="9-Iron">9-Iron</option>
-          <option value="Pitching Wedge">Pitching Wedge</option>
-          <option value="Sand Wedge">Sand Wedge</option>
-          <option value="Putter / Chip">Putter / Chip</option>
+          <!-- Populated from MASTER_CLUB_LIST -->
         </select>
         <button type="button" class="gps-action-btn" id="btnAtBallShot3" onclick="handleAtBallShot3Click()" title="Measure Shot 2 and start Shot 3 origin">📍 At Ball</button>
       </div>
@@ -606,6 +643,26 @@
     <button class="nav-action-btn" type="button" onclick="navigateHole(-1)">◀ Prev</button>
     <button class="nav-action-btn" type="button" onclick="navigateHole(1)">Next ▶</button>
     <button class="nav-action-btn done-btn" type="button" id="btnBottomDone">✓ Done</button>
+  </div>
+
+  <!-- Actual Club Yardages 5-Round Matrix Modal -->
+  <div class="modal-overlay" id="clubYardagesModal">
+    <div class="modal-card">
+      <div class="modal-title">Actual Club Yardages</div>
+      <p style="text-align:center; font-size:12px; color:var(--text-dim); margin-bottom:12px;">
+        Average actual measured yards per club across your current round and previous 4 saved rounds.
+      </p>
+
+      <div class="club-matrix-wrap">
+        <table class="club-matrix-table" id="clubMatrixTable">
+          <!-- Dynamically generated header and club averages -->
+        </table>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="nav-action-btn done-btn" style="width: 100%;" type="button" onclick="closeClubYardagesModal()">Return to Scorecard</button>
+      </div>
+    </div>
   </div>
 
   <!-- Course Selector Modal (Prompted on Start New Round) -->
@@ -727,6 +784,25 @@
     let activeHole = 1;
     let roundDate = new Date().toISOString().slice(0, 10);
 
+    // Master Bag - All 15 clubs including Gap Wedge & Sand Wedge
+    const MASTER_CLUB_LIST = [
+      "Driver (Big Bertha)",
+      "3-Wood",
+      "5-Wood",
+      "3-Hybrid",
+      "4-Iron",
+      "5-Iron",
+      "6-Iron",
+      "7-Iron",
+      "8-Iron",
+      "9-Iron",
+      "Pitching Wedge",
+      "Gap Wedge",
+      "Sand Wedge",
+      "Lob Wedge",
+      "Putter / Chip"
+    ];
+
     const COURSE_DATABASE = {
       carolina_springs: {
         name: "Carolina Springs Golf Club",
@@ -835,6 +911,24 @@
     let activeCourseKey = "carolina_springs";
     let activeTeeKey = "white";
 
+    function populateClubDropdowns() {
+      const teeSelect = document.getElementById('teeClub');
+      const shot2Select = document.getElementById('shot2Club');
+      const shot3Select = document.getElementById('shot3Club');
+
+      const buildOptions = (includeBlank, blankLabel) => {
+        let opts = includeBlank ? `<option value="">${blankLabel}</option>` : '';
+        MASTER_CLUB_LIST.forEach(c => {
+          opts += `<option value="${c}">${c}</option>`;
+        });
+        return opts;
+      };
+
+      if (teeSelect) teeSelect.innerHTML = buildOptions(false);
+      if (shot2Select) shot2Select.innerHTML = buildOptions(true, 'Select Club...');
+      if (shot3Select) shot3Select.innerHTML = buildOptions(true, 'Select Club...');
+    }
+
     function buildRoundTemplate(cKey, tKey) {
       const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.carolina_springs;
       const t = c.tees[tKey] || c.tees.white || Object.values(c.tees)[0];
@@ -845,7 +939,7 @@
         const yds = t.yards[i] || 380;
         let teeClb = 'Driver (Big Bertha)';
         if (par === 3) {
-          teeClb = yds <= 150 ? '8-Iron' : (yds <= 170 ? '7-Iron' : '5-Wood');
+          teeClb = yds <= 125 ? 'Pitching Wedge' : (yds <= 145 ? '8-Iron' : (yds <= 165 ? '7-Iron' : '5-Wood'));
         }
         return {
           hole: i + 1,
@@ -872,8 +966,8 @@
     let roundData = buildRoundTemplate(activeCourseKey, activeTeeKey);
 
     try {
-      const stored = localStorage.getItem('golf_scorecard_round_v27');
-      const storedMeta = localStorage.getItem('golf_scorecard_meta_v27');
+      const stored = localStorage.getItem('golf_scorecard_round_v28');
+      const storedMeta = localStorage.getItem('golf_scorecard_meta_v28');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length === 18) {
@@ -894,6 +988,7 @@
 
     function init() {
       try {
+        populateClubDropdowns();
         updateCourseHeaderDisplay();
         renderNav();
         loadHole(1);
@@ -901,6 +996,7 @@
         const topBtn = document.getElementById('btnTopSummary');
         const btmBtn = document.getElementById('btnBottomDone');
         const histBtn = document.getElementById('btnRoundsHistory');
+        const yardBtn = document.getElementById('btnClubYardages');
 
         if (topBtn) {
           topBtn.addEventListener('click', openSummary);
@@ -915,6 +1011,11 @@
         if (histBtn) {
           histBtn.addEventListener('click', openHistoryModal);
           histBtn.addEventListener('touchend', e => { e.preventDefault(); openHistoryModal(); });
+        }
+
+        if (yardBtn) {
+          yardBtn.addEventListener('click', openClubYardagesModal);
+          yardBtn.addEventListener('touchend', e => { e.preventDefault(); openClubYardagesModal(); });
         }
       } catch (err) {
         console.error("Init error:", err);
@@ -1153,8 +1254,8 @@
 
     function saveRound() {
       try {
-        localStorage.setItem('golf_scorecard_round_v27', JSON.stringify(roundData));
-        localStorage.setItem('golf_scorecard_meta_v27', JSON.stringify({
+        localStorage.setItem('golf_scorecard_round_v28', JSON.stringify(roundData));
+        localStorage.setItem('golf_scorecard_meta_v28', JSON.stringify({
           courseKey: activeCourseKey,
           teeKey: activeTeeKey,
           roundDate: roundDate
@@ -1227,7 +1328,7 @@
         const coords = await getGPSPosition();
         const driveYds = calculateYards(hData.gpsTee.lat, hData.gpsTee.lng, coords.lat, coords.lng);
         
-        hData.gpsShot2 = coords; // Recorded ball location becomes start point for Shot 2
+        hData.gpsShot2 = coords;
         hData.driveDistance = driveYds;
 
         saveRound();
@@ -1289,6 +1390,116 @@
       }
     }
 
+    // --- Actual Club Yardages 5-Round Matrix Logic ---
+    function openClubYardagesModal() {
+      const modal = document.getElementById('clubYardagesModal');
+      const table = document.getElementById('clubMatrixTable');
+      if (!modal || !table) return;
+
+      modal.style.display = 'block';
+      modal.scrollTop = 0;
+
+      const historyList = getHistory();
+      const roundsToDisplay = [];
+
+      roundsToDisplay.push({
+        label: "Current Round",
+        date: roundDate || "In Progress",
+        data: roundData
+      });
+
+      for (let i = 0; i < Math.min(4, historyList.length); i++) {
+        const item = historyList[i];
+        roundsToDisplay.push({
+          label: `Round ${i + 1} (${item.course.split(' ')[0]})`,
+          date: item.date,
+          data: item.data || []
+        });
+      }
+
+      function computeAveragesForRound(rData) {
+        const stats = {};
+        MASTER_CLUB_LIST.forEach(c => {
+          stats[c] = { totalYards: 0, count: 0 };
+        });
+
+        if (Array.isArray(rData)) {
+          rData.forEach(h => {
+            if (h.teeClub && h.driveDistance && Number(h.driveDistance) > 0) {
+              const clb = h.teeClub;
+              if (stats[clb]) {
+                stats[clb].totalYards += Number(h.driveDistance);
+                stats[clb].count += 1;
+              }
+            }
+            if (h.shot2Club && h.shot2Distance && Number(h.shot2Distance) > 0) {
+              const clb = h.shot2Club;
+              if (stats[clb]) {
+                stats[clb].totalYards += Number(h.shot2Distance);
+                stats[clb].count += 1;
+              }
+            }
+            if (h.shot3Club && h.shot3Distance && Number(h.shot3Distance) > 0) {
+              const clb = h.shot3Club;
+              if (stats[clb]) {
+                stats[clb].totalYards += Number(h.shot3Distance);
+                stats[clb].count += 1;
+              }
+            }
+          });
+        }
+
+        const averages = {};
+        MASTER_CLUB_LIST.forEach(c => {
+          if (stats[c].count > 0) {
+            averages[c] = Math.round(stats[c].totalYards / stats[c].count);
+          } else {
+            averages[c] = null;
+          }
+        });
+        return averages;
+      }
+
+      const columnAverages = roundsToDisplay.map(r => computeAveragesForRound(r.data));
+
+      let thead = `<thead><tr><th>Club</th>`;
+      roundsToDisplay.forEach((r, idx) => {
+        const isCur = idx === 0;
+        thead += `<th class="${isCur ? 'current-col' : ''}">${isCur ? 'Current Round' : r.label}<br><span style="font-weight:400; font-size:10px; color:var(--text-dim);">${r.date}</span></th>`;
+      });
+      for (let filler = roundsToDisplay.length; filler < 5; filler++) {
+        thead += `<th>Round ${filler}<br><span style="font-weight:400; font-size:10px; color:var(--text-dim);">--</span></th>`;
+      }
+      thead += `</tr></thead>`;
+
+      let tbody = `<tbody>`;
+      MASTER_CLUB_LIST.forEach(club => {
+        tbody += `<tr><td>${club}</td>`;
+        roundsToDisplay.forEach((r, idx) => {
+          const avg = columnAverages[idx][club];
+          const isCur = idx === 0;
+          if (avg !== null) {
+            tbody += `<td class="${isCur ? 'current-col' : 'has-data-val'}">${avg} yds</td>`;
+          } else {
+            tbody += `<td class="${isCur ? 'current-col' : 'no-data-val'}">--</td>`;
+          }
+        });
+        for (let filler = roundsToDisplay.length; filler < 5; filler++) {
+          tbody += `<td class="no-data-val">--</td>`;
+        }
+        tbody += `</tr>`;
+      });
+      tbody += `</tbody>`;
+
+      table.innerHTML = thead + tbody;
+    }
+
+    function closeClubYardagesModal() {
+      const modal = document.getElementById('clubYardagesModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    // --- Summary & Calculations ---
     function openSummary() {
       const modal = document.getElementById('summaryModal');
       if (modal) {
@@ -1456,7 +1667,7 @@
 
     function getHistory() {
       try {
-        const h = localStorage.getItem('golf_scorecard_history_v27');
+        const h = localStorage.getItem('golf_scorecard_history_v28');
         return h ? JSON.parse(h) : [];
       } catch (e) {
         return [];
@@ -1465,7 +1676,7 @@
 
     function saveHistory(list) {
       try {
-        localStorage.setItem('golf_scorecard_history_v27', JSON.stringify(list));
+        localStorage.setItem('golf_scorecard_history_v28', JSON.stringify(list));
       } catch (e) {
         console.warn("History save error:", e);
       }
@@ -1612,12 +1823,12 @@
           ].join(",");
         });
 
-        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\\n");
         const encodedUri = encodeURI(csvContent);
         
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `golf_scorecard_${c.name.replace(/\s+/g, '_')}_${roundDate}.csv`);
+        link.setAttribute("download", `golf_scorecard_${c.name.replace(/\\s+/g, '_')}_${roundDate}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
