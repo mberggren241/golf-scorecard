@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.4</title>
+  <title>Golf Scorecard & Stat Tracker v2.5</title>
   <style>
     :root {
       --bg: #07130e;
@@ -391,7 +391,7 @@
 
   <div class="top-bar">
     <div class="logo-area">
-      <span class="badge">V2.4</span>
+      <span class="badge">V2.5</span>
       <span class="title">Scorecard</span>
     </div>
     <div class="top-btn-group">
@@ -402,8 +402,8 @@
 
   <!-- Course & Tee Display Bar -->
   <div class="course-bar">
-    <span class="course-title" id="courseDisplayName">Willow Creek (White)</span>
-    <span class="round-date" id="courseRatingDisplay">67.8 / 123 · <span id="currentDateDisplay">Dec 6, 2026</span></span>
+    <span class="course-title" id="courseDisplayName">Carolina Springs (White)</span>
+    <span class="round-date" id="courseRatingDisplay">70.8 / 125 · <span id="currentDateDisplay">Dec 6, 2026</span></span>
   </div>
 
   <div class="hole-nav" id="holeNav"></div>
@@ -412,10 +412,10 @@
     <div class="hole-header">
       <div class="hole-meta">
         <div class="hole-label" id="currentHoleLabel">Hole #1</div>
-        <div class="hcp-badge" id="currentHcpLabel">HCP 10</div>
+        <div class="hcp-badge" id="currentHcpLabel">HCP 12</div>
       </div>
       <div class="total-yards-box">
-        <input type="number" id="inputYards" placeholder="475" oninput="updateHoleData('yards', this.value)">
+        <input type="number" id="inputYards" placeholder="368" oninput="updateHoleData('yards', this.value)">
         <span style="font-size: 12px; color: var(--text-dim);">yds</span>
       </div>
     </div>
@@ -542,8 +542,8 @@
       <div class="select-input-group">
         <label>Select Golf Course</label>
         <select class="club-select" id="courseSelect" onchange="onCourseSelectChange()">
-          <option value="willow_creek">Willow Creek Golf Club (Greer, SC)</option>
           <option value="carolina_springs">Carolina Springs Golf Club (Fountain Inn, SC)</option>
+          <option value="willow_creek">Willow Creek Golf Club (Greer, SC)</option>
           <option value="standard_72">Generic Standard Par 72</option>
         </select>
       </div>
@@ -556,8 +556,8 @@
       </div>
 
       <div style="background: #091a13; border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
-        <div style="font-size: 13px; font-weight: 700; color: #34d399; margin-bottom: 4px;" id="previewCourseTitle">Willow Creek Golf Club</div>
-        <div style="font-size: 12px; color: var(--text-dim);" id="previewCourseStats">Tees: White Men's · Par: 72 · Rating: 67.8 · Slope: 123</div>
+        <div style="font-size: 13px; font-weight: 700; color: #34d399; margin-bottom: 4px;" id="previewCourseTitle">Carolina Springs Golf Club</div>
+        <div style="font-size: 12px; color: var(--text-dim);" id="previewCourseStats">Tees: White · Par: 72 · Rating: 70.8 · Slope: 125</div>
       </div>
 
       <div style="display: flex; gap: 10px;">
@@ -587,8 +587,8 @@
       <div class="summary-title">Round Summary</div>
       
       <div style="text-align: center; margin-bottom: 14px;">
-        <span style="font-size: 15px; font-weight: 700; color: #34d399;" id="sumCourseHeader">Willow Creek (White)</span>
-        <div style="font-size: 12px; color: var(--text-dim);" id="sumRatingHeader">Rating: 67.8 · Slope: 123 · Dec 6, 2026</div>
+        <span style="font-size: 15px; font-weight: 700; color: #34d399;" id="sumCourseHeader">Carolina Springs (White)</span>
+        <div style="font-size: 12px; color: var(--text-dim);" id="sumRatingHeader">Rating: 70.8 · Slope: 125 · Dec 6, 2026</div>
       </div>
 
       <div class="sum-grid">
@@ -648,7 +648,46 @@
     let activeHole = 1;
     let roundDate = new Date().toISOString().slice(0, 10);
 
+    // Official scorecard libraries matching exact card images
     const COURSE_DATABASE = {
+      carolina_springs: {
+        name: "Carolina Springs Golf Club",
+        location: "Fountain Inn, SC",
+        tees: {
+          white: {
+            name: "White Tees",
+            rating: 70.8,
+            slope: 125,
+            yards: [368, 465, 395, 360, 154, 377, 390, 193, 472, 488, 344, 420, 178, 357, 412, 375, 184, 472]
+          },
+          blue: {
+            name: "Blue Tees",
+            rating: 72.7,
+            slope: 131,
+            yards: [387, 490, 424, 382, 172, 390, 417, 212, 505, 508, 371, 447, 200, 370, 432, 392, 199, 505]
+          },
+          green: {
+            name: "Green Tees",
+            rating: 68.7,
+            slope: 122,
+            yards: [346, 429, 368, 337, 143, 360, 362, 166, 441, 444, 338, 395, 152, 339, 388, 358, 162, 448]
+          },
+          gold: {
+            name: "Gold Tees",
+            rating: 70.4,
+            slope: 125,
+            yards: [315, 406, 292, 287, 87, 332, 339, 110, 428, 398, 314, 273, 126, 330, 319, 343, 144, 356]
+          },
+          red: {
+            name: "Red Tees",
+            rating: 66.0,
+            slope: 115,
+            yards: [248, 338, 284, 280, 83, 233, 290, 104, 341, 370, 241, 254, 78, 248, 275, 282, 137, 322]
+          }
+        },
+        pars: [4, 5, 4, 4, 3, 4, 4, 3, 5, 5, 4, 4, 3, 4, 4, 4, 3, 5],
+        hcp:  [12, 18, 2, 4, 14, 6, 8, 10, 16, 11, 17, 1, 7, 13, 3, 5, 15, 9]
+      },
       willow_creek: {
         name: "Willow Creek Golf Club",
         location: "Greer, SC",
@@ -699,44 +738,6 @@
         pars: [5, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 3, 4, 4, 5, 3, 4, 5],
         hcp:  [10, 2, 12, 14, 16, 4, 18, 6, 8, 9, 15, 13, 1, 7, 5, 11, 3, 17]
       },
-      carolina_springs: {
-        name: "Carolina Springs Golf Club",
-        location: "Fountain Inn, SC",
-        tees: {
-          white: {
-            name: "White Tees",
-            rating: 70.8,
-            slope: 125,
-            yards: [385, 395, 165, 410, 520, 375, 170, 395, 515, 380, 400, 175, 390, 525, 370, 410, 180, 520]
-          },
-          blue: {
-            name: "Blue Tees",
-            rating: 72.7,
-            slope: 131,
-            yards: [410, 420, 180, 435, 550, 400, 185, 420, 545, 405, 425, 190, 415, 555, 395, 435, 195, 550]
-          },
-          green: {
-            name: "Green Tees",
-            rating: 68.7,
-            slope: 122,
-            yards: [360, 370, 150, 380, 485, 350, 155, 370, 480, 355, 375, 160, 365, 490, 345, 385, 165, 485]
-          },
-          gold: {
-            name: "Gold Tees (Women's)",
-            rating: 70.4,
-            slope: 125,
-            yards: [310, 320, 130, 335, 420, 305, 135, 325, 420, 310, 325, 140, 315, 425, 300, 335, 145, 420]
-          },
-          red: {
-            name: "Red Tees",
-            rating: 66.0,
-            slope: 115,
-            yards: [260, 270, 110, 280, 360, 255, 115, 270, 360, 260, 275, 120, 265, 365, 250, 285, 125, 360]
-          }
-        },
-        pars: [4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5],
-        hcp:  [7, 3, 15, 11, 1, 9, 17, 5, 13, 8, 4, 16, 12, 2, 10, 6, 18, 14]
-      },
       standard_72: {
         name: "Generic Par 72",
         location: "Standard",
@@ -753,12 +754,12 @@
       }
     };
 
-    let activeCourseKey = "willow_creek";
-    let activeTeeKey = "white_men";
+    let activeCourseKey = "carolina_springs";
+    let activeTeeKey = "white";
 
     function buildRoundTemplate(cKey, tKey) {
-      const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.willow_creek;
-      const t = c.tees[tKey] || c.tees.white_men || c.tees.white || Object.values(c.tees)[0];
+      const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.carolina_springs;
+      const t = c.tees[tKey] || c.tees.white || Object.values(c.tees)[0];
       
       return Array.from({length: 18}, (_, i) => {
         const par = c.pars[i] || 4;
@@ -789,8 +790,8 @@
     let roundData = buildRoundTemplate(activeCourseKey, activeTeeKey);
 
     try {
-      const stored = localStorage.getItem('golf_scorecard_round_v24');
-      const storedMeta = localStorage.getItem('golf_scorecard_meta_v24');
+      const stored = localStorage.getItem('golf_scorecard_round_v25');
+      const storedMeta = localStorage.getItem('golf_scorecard_meta_v25');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length === 18) {
@@ -839,7 +840,7 @@
     }
 
     function updateCourseHeaderDisplay() {
-      const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.willow_creek;
+      const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.carolina_springs;
       const t = c.tees[activeTeeKey] || Object.values(c.tees)[0];
       
       const elTitle = document.getElementById('courseDisplayName');
@@ -1018,8 +1019,8 @@
 
     function saveRound() {
       try {
-        localStorage.setItem('golf_scorecard_round_v24', JSON.stringify(roundData));
-        localStorage.setItem('golf_scorecard_meta_v24', JSON.stringify({
+        localStorage.setItem('golf_scorecard_round_v25', JSON.stringify(roundData));
+        localStorage.setItem('golf_scorecard_meta_v25', JSON.stringify({
           courseKey: activeCourseKey,
           teeKey: activeTeeKey,
           roundDate: roundDate
@@ -1070,7 +1071,7 @@
           return diff > 0 ? `+${diff}` : `${diff}`;
         }
 
-        const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.willow_creek;
+        const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.carolina_springs;
         const t = c.tees[activeTeeKey] || Object.values(c.tees)[0];
 
         const elCh = document.getElementById('sumCourseHeader');
@@ -1145,7 +1146,7 @@
 
     function onCourseSelectChange() {
       const cKey = document.getElementById('courseSelect').value;
-      const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.willow_creek;
+      const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.carolina_springs;
       const teeSelect = document.getElementById('teeSelect');
       teeSelect.innerHTML = '';
 
@@ -1169,7 +1170,7 @@
     function onTeeSelectChange() {
       const cKey = document.getElementById('courseSelect').value;
       const tKey = document.getElementById('teeSelect').value;
-      const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.willow_creek;
+      const c = COURSE_DATABASE[cKey] || COURSE_DATABASE.carolina_springs;
       const t = c.tees[tKey] || Object.values(c.tees)[0];
 
       document.getElementById('previewCourseTitle').textContent = c.name;
@@ -1197,7 +1198,7 @@
     // --- History & Delete Round Management ---
     function getHistory() {
       try {
-        const h = localStorage.getItem('golf_scorecard_history_v24');
+        const h = localStorage.getItem('golf_scorecard_history_v25');
         return h ? JSON.parse(h) : [];
       } catch (e) {
         return [];
@@ -1206,7 +1207,7 @@
 
     function saveHistory(list) {
       try {
-        localStorage.setItem('golf_scorecard_history_v24', JSON.stringify(list));
+        localStorage.setItem('golf_scorecard_history_v25', JSON.stringify(list));
       } catch (e) {
         console.warn("History save error:", e);
       }
@@ -1214,7 +1215,7 @@
 
     function saveToHistoryArchive() {
       try {
-        const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.willow_creek;
+        const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.carolina_springs;
         const t = c.tees[activeTeeKey] || Object.values(c.tees)[0];
         let total = 0;
         roundData.forEach(h => {
@@ -1299,7 +1300,7 @@
 
     function exportToCSV() {
       try {
-        const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.willow_creek;
+        const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.carolina_springs;
         const t = c.tees[activeTeeKey] || Object.values(c.tees)[0];
 
         const headers = [
