@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.5</title>
+  <title>Golf Scorecard & Stat Tracker v2.6</title>
   <style>
     :root {
       --bg: #07130e;
@@ -17,7 +17,8 @@
       --text-dim: #9ca3af;
       --pill-bg: #132e23;
       --danger: #ef4444;
-      --danger-dim: #991b1b;
+      --gps-blue: #0284c7;
+      --gps-border: #38bdf8;
     }
     * { 
       box-sizing: border-box; 
@@ -90,6 +91,22 @@
     }
     .course-title { font-weight: 700; color: #34d399; }
     .round-date { color: var(--text-dim); }
+
+    /* GPS Status Banner */
+    .gps-status-banner {
+      background: #082f49;
+      border: 1px solid #0369a1;
+      color: #bae6fd;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      display: none;
+    }
+    .gps-status-banner.active { display: flex; }
 
     /* Hole Navigation Rail */
     .hole-nav {
@@ -173,14 +190,28 @@
     }
 
     .field-group { margin-bottom: 16px; }
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
     .field-label {
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--text-muted);
-      margin-bottom: 8px;
-      display: block;
       font-weight: 600;
+    }
+    .drive-dist-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: #38bdf8;
+      background: #0c2d48;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid #0369a1;
+      display: none;
     }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .select-btn {
@@ -204,6 +235,32 @@
       font-weight: 800;
     }
 
+    /* GPS Measurement Buttons */
+    .gps-action-btn {
+      background: #075985;
+      color: #f0f9ff;
+      border: 1px solid var(--gps-border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      touch-action: manipulation;
+    }
+    .gps-action-btn.active-tracking {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
     .club-select {
       width: 100%;
       background: #091a13;
@@ -216,9 +273,10 @@
     }
     .shot-row {
       display: grid;
-      grid-template-columns: 1fr 1.6fr;
-      gap: 10px;
+      grid-template-columns: 1fr 1.6fr auto;
+      gap: 8px;
       margin-top: 6px;
+      align-items: center;
     }
     .yard-input {
       background: #091a13;
@@ -360,7 +418,6 @@
       color-scheme: dark;
     }
 
-    /* Round History List Item */
     .history-card {
       background: #091a13;
       border: 1px solid var(--card-border);
@@ -391,7 +448,7 @@
 
   <div class="top-bar">
     <div class="logo-area">
-      <span class="badge">V2.5</span>
+      <span class="badge">V2.6</span>
       <span class="title">Scorecard</span>
     </div>
     <div class="top-btn-group">
@@ -404,6 +461,12 @@
   <div class="course-bar">
     <span class="course-title" id="courseDisplayName">Carolina Springs (White)</span>
     <span class="round-date" id="courseRatingDisplay">70.8 / 125 · <span id="currentDateDisplay">Dec 6, 2026</span></span>
+  </div>
+
+  <!-- Live GPS Tracking Notification Bar -->
+  <div class="gps-status-banner" id="gpsBanner">
+    <span id="gpsBannerText">📍 Tee point recorded. Walk to your ball...</span>
+    <button type="button" style="background:transparent; border:none; color:#7dd3fc; font-weight:700; cursor:pointer;" onclick="cancelGpsTracking()">Cancel</button>
   </div>
 
   <div class="hole-nav" id="holeNav"></div>
@@ -430,20 +493,26 @@
       </div>
     </div>
 
-    <!-- Tee Club -->
+    <!-- Tee Club & GPS Mark Tee Button -->
     <div class="field-group">
-      <label class="field-label">Club Used for Tee Shot</label>
-      <select class="club-select" id="teeClub" onchange="updateHoleData('teeClub', this.value)">
-        <option value="Driver (Big Bertha)">Driver (Big Bertha)</option>
-        <option value="3-Wood">3-Wood</option>
-        <option value="5-Wood">5-Wood</option>
-        <option value="3-Hybrid">3-Hybrid</option>
-        <option value="4-Iron">4-Iron</option>
-        <option value="7-Iron">7-Iron</option>
-        <option value="8-Iron">8-Iron</option>
-        <option value="9-Iron">9-Iron</option>
-        <option value="Pitching Wedge">Pitching Wedge</option>
-      </select>
+      <div class="field-label-row">
+        <label class="field-label">Club Used for Tee Shot</label>
+        <div class="drive-dist-badge" id="driveDistBadge">Drive: 0 yds</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <select class="club-select" id="teeClub" onchange="updateHoleData('teeClub', this.value)">
+          <option value="Driver (Big Bertha)">Driver (Big Bertha)</option>
+          <option value="3-Wood">3-Wood</option>
+          <option value="5-Wood">5-Wood</option>
+          <option value="3-Hybrid">3-Hybrid</option>
+          <option value="4-Iron">4-Iron</option>
+          <option value="7-Iron">7-Iron</option>
+          <option value="8-Iron">8-Iron</option>
+          <option value="9-Iron">9-Iron</option>
+          <option value="Pitching Wedge">Pitching Wedge</option>
+        </select>
+        <button type="button" class="gps-action-btn" id="btnMarkTee" onclick="handleMarkTeeClick()">📍 Mark Tee</button>
+      </div>
     </div>
 
     <!-- Fairway -->
@@ -456,9 +525,11 @@
       </div>
     </div>
 
-    <!-- Second Shot -->
+    <!-- Second Shot with At Ball GPS Trigger -->
     <div class="field-group">
-      <label class="field-label">Second Shot (Yardage & Club)</label>
+      <div class="field-label-row">
+        <label class="field-label">Second Shot (Yardage & Club)</label>
+      </div>
       <div class="shot-row">
         <input type="number" class="yard-input" id="shot2Yards" placeholder="Yds" oninput="updateHoleData('shot2Yards', this.value)">
         <select class="club-select" id="shot2Club" onchange="updateHoleData('shot2Club', this.value)">
@@ -472,12 +543,15 @@
           <option value="Pitching Wedge">Pitching Wedge</option>
           <option value="Sand Wedge">Sand Wedge</option>
         </select>
+        <button type="button" class="gps-action-btn" id="btnAtBallShot2" onclick="handleAtBallShot2Click()" title="Calculate drive and mark origin for Shot 2">📍 At Ball</button>
       </div>
     </div>
 
-    <!-- Third Shot -->
+    <!-- Third Shot with At Ball GPS Trigger -->
     <div class="field-group">
-      <label class="field-label">Third Shot (Yardage & Club)</label>
+      <div class="field-label-row">
+        <label class="field-label">Third Shot (Yardage & Club)</label>
+      </div>
       <div class="shot-row">
         <input type="number" class="yard-input" id="shot3Yards" placeholder="Yds" oninput="updateHoleData('shot3Yards', this.value)">
         <select class="club-select" id="shot3Club" onchange="updateHoleData('shot3Club', this.value)">
@@ -489,6 +563,7 @@
           <option value="Sand Wedge">Sand Wedge</option>
           <option value="Putter / Chip">Putter / Chip</option>
         </select>
+        <button type="button" class="gps-action-btn" id="btnAtBallShot3" onclick="handleAtBallShot3Click()" title="Calculate distance for Shot 2">📍 At Ball</button>
       </div>
     </div>
 
@@ -648,7 +723,6 @@
     let activeHole = 1;
     let roundDate = new Date().toISOString().slice(0, 10);
 
-    // Official scorecard libraries matching exact card images
     const COURSE_DATABASE = {
       carolina_springs: {
         name: "Carolina Springs Golf Club",
@@ -776,13 +850,17 @@
           yards: yds,
           teeClub: teeClb,
           fairway: par === 3 ? 'na' : 'yes',
+          driveDistance: '',
           shot2Yards: '',
           shot2Club: '',
           shot3Yards: '',
           shot3Club: '',
           gir: 'yes',
           putts: 2,
-          score: par
+          score: par,
+          gpsTee: null,
+          gpsShot2: null,
+          gpsShot3: null
         };
       });
     }
@@ -790,8 +868,8 @@
     let roundData = buildRoundTemplate(activeCourseKey, activeTeeKey);
 
     try {
-      const stored = localStorage.getItem('golf_scorecard_round_v25');
-      const storedMeta = localStorage.getItem('golf_scorecard_meta_v25');
+      const stored = localStorage.getItem('golf_scorecard_round_v26');
+      const storedMeta = localStorage.getItem('golf_scorecard_meta_v26');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length === 18) {
@@ -901,6 +979,39 @@
 
         const sVal = document.getElementById('scoreVal');
         if (sVal) sVal.textContent = (data.score !== undefined && data.score !== null) ? data.score : (data.par || 4);
+
+        const driveBadge = document.getElementById('driveDistBadge');
+        if (driveBadge) {
+          if (data.driveDistance) {
+            driveBadge.textContent = `Drive: ${data.driveDistance} yds`;
+            driveBadge.style.display = 'inline-block';
+          } else {
+            driveBadge.style.display = 'none';
+          }
+        }
+
+        const btnTee = document.getElementById('btnMarkTee');
+        if (btnTee) {
+          if (data.gpsTee) {
+            btnTee.textContent = '✓ Tee Set';
+            btnTee.classList.add('active-tracking');
+          } else {
+            btnTee.textContent = '📍 Mark Tee';
+            btnTee.classList.remove('active-tracking');
+          }
+        }
+
+        const btnS2 = document.getElementById('btnAtBallShot2');
+        if (btnS2) {
+          btnS2.textContent = data.gpsShot2 ? '✓ At Ball' : '📍 At Ball';
+        }
+
+        const btnS3 = document.getElementById('btnAtBallShot3');
+        if (btnS3) {
+          btnS3.textContent = data.gpsShot3 ? '✓ At Ball' : '📍 At Ball';
+        }
+
+        updateGpsBannerStatus();
 
         document.querySelectorAll('#parBtns .select-btn').forEach((btn, idx) => {
           btn.classList.toggle('active', [3, 4, 5][idx] === (data.par || 4));
@@ -1019,14 +1130,140 @@
 
     function saveRound() {
       try {
-        localStorage.setItem('golf_scorecard_round_v25', JSON.stringify(roundData));
-        localStorage.setItem('golf_scorecard_meta_v25', JSON.stringify({
+        localStorage.setItem('golf_scorecard_round_v26', JSON.stringify(roundData));
+        localStorage.setItem('golf_scorecard_meta_v26', JSON.stringify({
           courseKey: activeCourseKey,
           teeKey: activeTeeKey,
           roundDate: roundDate
         }));
       } catch (e) {
         console.warn("Storage restriction:", e);
+      }
+    }
+
+    function calculateYards(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = deg => deg * (Math.PI / 180);
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c * 1.09361);
+    }
+
+    function getGPSPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Geolocation not supported by device browser."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          err => reject(err),
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      });
+    }
+
+    async function handleMarkTeeClick() {
+      const btn = document.getElementById('btnMarkTee');
+      const originalText = btn.textContent;
+      btn.textContent = '⏳ Locating...';
+
+      try {
+        const coords = await getGPSPosition();
+        roundData[activeHole - 1].gpsTee = coords;
+        roundData[activeHole - 1].gpsShot2 = null;
+        roundData[activeHole - 1].gpsShot3 = null;
+        roundData[activeHole - 1].driveDistance = '';
+
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        alert("GPS Error: Could not get tee position. Please ensure Location Services are allowed.");
+        btn.textContent = originalText;
+      }
+    }
+
+    async function handleAtBallShot2Click() {
+      const hData = roundData[activeHole - 1];
+      if (!hData.gpsTee) {
+        alert("Please tap '📍 Mark Tee' on the tee box first before marking your ball location!");
+        return;
+      }
+
+      const btn = document.getElementById('btnAtBallShot2');
+      const originalText = btn.textContent;
+      btn.textContent = '⏳ Measuring...';
+
+      try {
+        const coords = await getGPSPosition();
+        const driveYds = calculateYards(hData.gpsTee.lat, hData.gpsTee.lng, coords.lat, coords.lng);
+        
+        hData.gpsShot2 = coords;
+        hData.driveDistance = driveYds;
+
+        if (hData.yards && hData.yards > driveYds) {
+          hData.shot2Yards = Math.max(1, hData.yards - driveYds);
+        }
+
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        alert("GPS Error: Could not get ball location. " + err.message);
+        btn.textContent = originalText;
+      }
+    }
+
+    async function handleAtBallShot3Click() {
+      const hData = roundData[activeHole - 1];
+      if (!hData.gpsShot2) {
+        alert("Please mark '📍 At Ball' for your 2nd shot position first!");
+        return;
+      }
+
+      const btn = document.getElementById('btnAtBallShot3');
+      const originalText = btn.textContent;
+      btn.textContent = '⏳ Measuring...';
+
+      try {
+        const coords = await getGPSPosition();
+        const shot2Distance = calculateYards(hData.gpsShot2.lat, hData.gpsShot2.lng, coords.lat, coords.lng);
+        hData.gpsShot3 = coords;
+        
+        alert(`Second shot measured: ${shot2Distance} yards.`);
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        alert("GPS Error: Could not measure distance. " + err.message);
+        btn.textContent = originalText;
+      }
+    }
+
+    function cancelGpsTracking() {
+      roundData[activeHole - 1].gpsTee = null;
+      roundData[activeHole - 1].gpsShot2 = null;
+      roundData[activeHole - 1].gpsShot3 = null;
+      roundData[activeHole - 1].driveDistance = '';
+      saveRound();
+      loadHole(activeHole);
+    }
+
+    function updateGpsBannerStatus() {
+      const banner = document.getElementById('gpsBanner');
+      const text = document.getElementById('gpsBannerText');
+      const hData = roundData[activeHole - 1];
+
+      if (hData.gpsTee && !hData.gpsShot2) {
+        text.textContent = `📍 Hole #${hData.hole}: Tee point recorded. Walk to your ball and tap 'At Ball'...`;
+        banner.classList.add('active');
+      } else if (hData.gpsShot2 && !hData.gpsShot3 && hData.par >= 5) {
+        text.textContent = `📍 Hole #${hData.hole}: 2nd shot origin set. Walk to your ball/green and tap 'At Ball'...`;
+        banner.classList.add('active');
+      } else {
+        banner.classList.remove('active');
       }
     }
 
@@ -1195,10 +1432,9 @@
       }
     }
 
-    // --- History & Delete Round Management ---
     function getHistory() {
       try {
-        const h = localStorage.getItem('golf_scorecard_history_v25');
+        const h = localStorage.getItem('golf_scorecard_history_v26');
         return h ? JSON.parse(h) : [];
       } catch (e) {
         return [];
@@ -1207,7 +1443,7 @@
 
     function saveHistory(list) {
       try {
-        localStorage.setItem('golf_scorecard_history_v25', JSON.stringify(list));
+        localStorage.setItem('golf_scorecard_history_v26', JSON.stringify(list));
       } catch (e) {
         console.warn("History save error:", e);
       }
@@ -1314,8 +1550,9 @@
           "HCP",
           "Yards",
           "Tee Club",
+          "Drive Distance (yds)",
           "Fairway Hit",
-          "Shot 2 Yards",
+          "Shot 2 Remaining (yds)",
           "Shot 2 Club",
           "Shot 3 Yards",
           "Shot 3 Club",
@@ -1340,6 +1577,7 @@
             h.hcp || '',
             h.yards || '',
             `"${(h.teeClub || '').replace(/"/g, '""')}"`,
+            h.driveDistance || '',
             h.fairway,
             h.shot2Yards || '',
             `"${(h.shot2Club || '').replace(/"/g, '""')}"`,
@@ -1357,7 +1595,7 @@
         
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `golf_scorecard_${c.name.replace(/\s+/g, '_')}_${roundDate}.csv`);
+        link.setAttribute("download", `golf_scorecard_${c.name.replace(/\\s+/g, '_')}_${roundDate}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
