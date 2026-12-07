@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Golf Scorecard & Stat Tracker v2.1</title>
+  <style>
+    :root {
+      --bg: #07130e;
+      --card-bg: #0f231b;
+      --card-border: #1b3d30;
+      --accent: #10b981;
+      --accent-dim: #059669;
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --text: #f0fdf4;
+      --text-muted: #86efac;
+      --text-dim: #9ca3af;
+      --pill-bg: #132e23;
+    }
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+      -webkit-tap-highlight-color: transparent; 
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: calc(110px + env(safe-area-inset-bottom, 20px));
+      min-height: 100vh;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--card-border);
+      gap: 8px;
+    }
+    .logo-area { display: flex; align-items: center; gap: 8px; }
+    .badge {
+      background: var(--accent);
+      color: #064e3b;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .title { font-size: 16px; font-weight: 700; white-space: nowrap; }
+    
+    /* Top Summary Button - Never blocked by Safari bottom bar */
+    .top-summary-btn {
+      background: #10b981;
+      color: #042f2e;
+      border: 1px solid #34d399;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    /* Hole Navigation Rail */
+    .hole-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hole-nav::-webkit-scrollbar { display: none; }
+    .hole-pill {
+      min-width: 48px;
+      height: 52px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+    .hole-pill .h-num { font-size: 11px; color: var(--text-dim); }
+    .hole-pill .h-par { font-size: 15px; font-weight: 700; color: #fff; }
+    .hole-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .hole-pill.active .h-num, .hole-pill.active .h-par { color: #042f2e; font-weight: 800; }
+
+    /* Main Card */
+    .hole-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .hole-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .hole-label { font-size: 26px; font-weight: 800; }
+    .total-yards-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #091a13;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+    .total-yards-box input {
+      background: transparent;
+      border: none;
+      color: #34d399;
+      font-size: 20px;
+      font-weight: 800;
+      width: 70px;
+      text-align: right;
+      outline: none;
+    }
+
+    .field-group { margin-bottom: 16px; }
+    .field-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+      font-weight: 600;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .select-btn {
+      flex: 1;
+      min-width: 65px;
+      background: var(--pill-bg);
+      border: 1px solid var(--card-border);
+      color: #e2e8f0;
+      padding: 12px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .select-btn.active {
+      background: var(--accent);
+      color: #042f2e;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .club-select {
+      width: 100%;
+      background: #091a13;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    .shot-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .yard-input {
+      background: #091a13;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      width: 100%;
+    }
+
+    .counter-row { display: flex; align-items: center; gap: 8px; }
+    .counter-btn {
+      width: 48px;
+      height: 48px;
+      background: var(--pill-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .counter-val {
+      min-width: 48px;
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      color: #34d399;
+    }
+
+    /* Fixed Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #06110c;
+      border-top: 1px solid var(--card-border);
+      padding: 12px 14px calc(18px + env(safe-area-inset-bottom, 20px)) 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10000;
+    }
+    .nav-action-btn {
+      flex: 1;
+      padding: 14px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: #0f231b;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      touch-action: manipulation;
+    }
+    .done-btn {
+      background: var(--accent);
+      color: #042f2e;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    /* Overlay Modal with z-index 99999 */
+    .summary-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 99999;
+      display: none;
+      padding: 20px 14px calc(30px + env(safe-area-inset-bottom, 20px)) 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      box-sizing: border-box;
+    }
+    .summary-card {
+      background: #0f231b;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px;
+      max-width: 680px;
+      margin: 10px auto 40px auto;
+    }
+    .summary-title { font-size: 22px; font-weight: 800; margin-bottom: 16px; text-align: center; color: #34d399; }
+    .sum-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .sum-box {
+      background: #07150f;
+      border: 1px solid var(--card-border);
+      padding: 12px 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .sum-box .sub { font-size: 11px; text-transform: uppercase; color: var(--text-dim); }
+    .sum-box .big { font-size: 24px; font-weight: 800; color: #fff; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="logo-area">
+      <span class="badge">V2.1</span>
+      <span class="title">Scorecard</span>
+    </div>
+    <!-- Direct header button that Safari floating bars cannot block -->
+    <button type="button" class="top-summary-btn" id="btnTopSummary">📊 Summary</button>
+  </div>
+
+  <div class="hole-nav" id="holeNav"></div>
+
+  <div class="hole-card">
+    <div class="hole-header">
+      <div class="hole-label" id="currentHoleLabel">Hole #1</div>
+      <div class="total-yards-box">
+        <input type="number" id="inputYards" placeholder="380" oninput="updateHoleData('yards', this.value)">
+        <span style="font-size: 12px; color: var(--text-dim);">yds</span>
+      </div>
+    </div>
+
+    <!-- Par -->
+    <div class="field-group">
+      <label class="field-label">Par for this hole</label>
+      <div class="btn-row" id="parBtns">
+        <div class="select-btn" onclick="setPar(3)">Par 3</div>
+        <div class="select-btn active" onclick="setPar(4)">Par 4</div>
+        <div class="select-btn" onclick="setPar(5)">Par 5</div>
+      </div>
+    </div>
+
+    <!-- Tee Club -->
+    <div class="field-group">
+      <label class="field-label">Club Used for Tee Shot</label>
+      <select class="club-select" id="teeClub" onchange="updateHoleData('teeClub', this.value)">
+        <option value="Driver (Big Bertha)">Driver (Big Bertha)</option>
+        <option value="3-Wood">3-Wood</option>
+        <option value="5-Wood">5-Wood</option>
+        <option value="3-Hybrid">3-Hybrid</option>
+        <option value="4-Iron">4-Iron</option>
+        <option value="7-Iron">7-Iron</option>
+        <option value="8-Iron">8-Iron</option>
+        <option value="9-Iron">9-Iron</option>
+        <option value="Pitching Wedge">Pitching Wedge</option>
+      </select>
+    </div>
+
+    <!-- Fairway -->
+    <div class="field-group">
+      <label class="field-label">Drive in Fairway?</label>
+      <div class="btn-row" id="fairwayBtns">
+        <div class="select-btn" onclick="setFairway('yes')">Yes</div>
+        <div class="select-btn" onclick="setFairway('no')">No</div>
+        <div class="select-btn" onclick="setFairway('na')">N/A (Par 3)</div>
+      </div>
+    </div>
+
+    <!-- Second Shot -->
+    <div class="field-group">
+      <label class="field-label">Second Shot (Yardage & Club)</label>
+      <div class="shot-row">
+        <input type="number" class="yard-input" id="shot2Yards" placeholder="Yds" oninput="updateHoleData('shot2Yards', this.value)">
+        <select class="club-select" id="shot2Club" onchange="updateHoleData('shot2Club', this.value)">
+          <option value="">Select Club...</option>
+          <option value="3-Wood">3-Wood</option>
+          <option value="3-Hybrid">3-Hybrid</option>
+          <option value="4-Iron">4-Iron</option>
+          <option value="7-Iron">7-Iron</option>
+          <option value="8-Iron">8-Iron</option>
+          <option value="9-Iron">9-Iron</option>
+          <option value="Pitching Wedge">Pitching Wedge</option>
+          <option value="Sand Wedge">Sand Wedge</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Third Shot -->
+    <div class="field-group">
+      <label class="field-label">Third Shot (Yardage & Club)</label>
+      <div class="shot-row">
+        <input type="number" class="yard-input" id="shot3Yards" placeholder="Yds" oninput="updateHoleData('shot3Yards', this.value)">
+        <select class="club-select" id="shot3Club" onchange="updateHoleData('shot3Club', this.value)">
+          <option value="">Select Club...</option>
+          <option value="7-Iron">7-Iron</option>
+          <option value="8-Iron">8-Iron</option>
+          <option value="9-Iron">9-Iron</option>
+          <option value="Pitching Wedge">Pitching Wedge</option>
+          <option value="Sand Wedge">Sand Wedge</option>
+          <option value="Putter / Chip">Putter / Chip</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- GIR -->
+    <div class="field-group">
+      <label class="field-label">Hit Green in Regulation (GIR)?</label>
+      <div class="btn-row" id="girBtns">
+        <div class="select-btn" onclick="setGir('yes')">Yes</div>
+        <div class="select-btn" onclick="setGir('no')">No</div>
+      </div>
+    </div>
+
+    <!-- Score & Putts -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px;">
+      <div class="field-group">
+        <label class="field-label">How Many Putts?</label>
+        <div class="counter-row">
+          <button class="counter-btn" type="button" onclick="changePutts(-1)">-</button>
+          <div class="counter-val" id="puttsVal">2</div>
+          <button class="counter-btn" type="button" onclick="changePutts(1)">+</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Total Hole Score</label>
+        <div class="counter-row">
+          <button class="counter-btn" type="button" onclick="changeScore(-1)">-</button>
+          <div class="counter-val" id="scoreVal">4</div>
+          <button class="counter-btn" type="button" onclick="changeScore(1)">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-bar">
+    <button class="nav-action-btn" type="button" onclick="navigateHole(-1)">◀ Prev</button>
+    <button class="nav-action-btn" type="button" onclick="navigateHole(1)">Next ▶</button>
+    <button class="nav-action-btn done-btn" type="button" id="btnBottomDone">✓ Done</button>
+  </div>
+
+  <!-- Summary Modal -->
+  <div class="summary-overlay" id="summaryModal">
+    <div class="summary-card">
+      <div class="summary-title">Round Summary</div>
+      
+      <div class="sum-grid">
+        <div class="sum-box">
+          <div class="sub">Front 9</div>
+          <div class="big" id="frontScore">0</div>
+          <div class="sub" id="frontParDiff" style="margin-top:2px;">E</div>
+        </div>
+        <div class="sum-box">
+          <div class="sub">Back 9</div>
+          <div class="big" id="backScore">0</div>
+          <div class="sub" id="backParDiff" style="margin-top:2px;">E</div>
+        </div>
+        <div class="sum-box" style="border-color: var(--accent);">
+          <div class="sub">Total 18</div>
+          <div class="big" style="color: #34d399;" id="totalScore">0</div>
+          <div class="sub" id="totalParDiff" style="margin-top:2px;">E</div>
+        </div>
+      </div>
+
+      <div class="sum-grid">
+        <div class="sum-box">
+          <div class="sub">Fairways Hit</div>
+          <div class="big" id="sumFairways">0%</div>
+        </div>
+        <div class="sum-box">
+          <div class="sub">Greens in Reg</div>
+          <div class="big" id="sumGir">0%</div>
+        </div>
+        <div class="sum-box">
+          <div class="sub">Total Putts</div>
+          <div class="big" id="sumPutts">0</div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 14px;">
+        <button class="nav-action-btn" type="button" onclick="closeSummary()">Return</button>
+        <button class="nav-action-btn done-btn" type="button" onclick="resetRound()">Start New Round</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeHole = 1;
+    const defaultData = Array.from({length: 18}, (_, i) => ({
+      hole: i + 1,
+      par: 4,
+      yards: 380,
+      teeClub: 'Driver (Big Bertha)',
+      fairway: 'yes',
+      shot2Yards: '',
+      shot2Club: '',
+      shot3Yards: '',
+      shot3Club: '',
+      gir: 'yes',
+      putts: 2,
+      score: 4
+    }));
+
+    let roundData = defaultData;
+
+    try {
+      const stored = localStorage.getItem('golf_scorecard_round');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length === 18) {
+          roundData = parsed;
+        }
+      }
+    } catch (e) {
+      console.warn("Storage read error or private browsing:", e);
+    }
+
+    function init() {
+      try {
+        renderNav();
+        loadHole(1);
+
+        // Bind explicit dual touch and click listeners directly to both Done buttons
+        const topBtn = document.getElementById('btnTopSummary');
+        const btmBtn = document.getElementById('btnBottomDone');
+
+        if (topBtn) {
+          topBtn.addEventListener('click', openSummary);
+          topBtn.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            openSummary();
+          });
+        }
+
+        if (btmBtn) {
+          btmBtn.addEventListener('click', openSummary);
+          btmBtn.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            openSummary();
+          });
+        }
+      } catch (err) {
+        console.error("Initialization error:", err);
+      }
+    }
+
+    function renderNav() {
+      try {
+        const nav = document.getElementById('holeNav');
+        if (!nav) return;
+        nav.innerHTML = '';
+        roundData.forEach(h => {
+          const d = document.createElement('div');
+          d.className = `hole-pill ${h.hole === activeHole ? 'active' : ''}`;
+          d.onclick = () => loadHole(h.hole);
+          d.innerHTML = `<span class="h-num">#${h.hole}</span><span class="h-par">P${h.par || 4}</span>`;
+          nav.appendChild(d);
+        });
+      } catch (err) {
+        console.error("renderNav error:", err);
+      }
+    }
+
+    function loadHole(num) {
+      try {
+        activeHole = num;
+        const data = roundData[num - 1] || defaultData[num - 1];
+
+        const lbl = document.getElementById('currentHoleLabel');
+        if (lbl) lbl.textContent = `Hole #${data.hole}`;
+
+        const inpYards = document.getElementById('inputYards');
+        if (inpYards) inpYards.value = (data.yards !== undefined && data.yards !== null) ? data.yards : '';
+
+        const tClub = document.getElementById('teeClub');
+        if (tClub) tClub.value = data.teeClub || 'Driver (Big Bertha)';
+
+        const s2Yards = document.getElementById('shot2Yards');
+        if (s2Yards) s2Yards.value = (data.shot2Yards !== undefined && data.shot2Yards !== null) ? data.shot2Yards : '';
+
+        const s2Club = document.getElementById('shot2Club');
+        if (s2Club) s2Club.value = data.shot2Club || '';
+
+        const s3Yards = document.getElementById('shot3Yards');
+        if (s3Yards) s3Yards.value = (data.shot3Yards !== undefined && data.shot3Yards !== null) ? data.shot3Yards : '';
+
+        const s3Club = document.getElementById('shot3Club');
+        if (s3Club) s3Club.value = data.shot3Club || '';
+
+        const pVal = document.getElementById('puttsVal');
+        if (pVal) pVal.textContent = (data.putts !== undefined && data.putts !== null) ? data.putts : 2;
+
+        const sVal = document.getElementById('scoreVal');
+        if (sVal) sVal.textContent = (data.score !== undefined && data.score !== null) ? data.score : 4;
+
+        document.querySelectorAll('#parBtns .select-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', [3, 4, 5][idx] === (data.par || 4));
+        });
+
+        document.querySelectorAll('#fairwayBtns .select-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', ['yes', 'no', 'na'][idx] === (data.fairway || 'yes'));
+        });
+
+        document.querySelectorAll('#girBtns .select-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', ['yes', 'no'][idx] === (data.gir || 'yes'));
+        });
+
+        renderNav();
+      } catch (err) {
+        console.error("loadHole error:", err);
+      }
+    }
+
+    function updateHoleData(field, val) {
+      try {
+        if (!roundData[activeHole - 1]) return;
+        roundData[activeHole - 1][field] = val;
+        saveRound();
+      } catch (err) {
+        console.error("updateHoleData error:", err);
+      }
+    }
+
+    function setPar(p) {
+      try {
+        if (!roundData[activeHole - 1]) return;
+        roundData[activeHole - 1].par = Number(p);
+        if (p === 3 && roundData[activeHole - 1].fairway !== 'na') {
+          roundData[activeHole - 1].fairway = 'na';
+        }
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        console.error("setPar error:", err);
+      }
+    }
+
+    function setFairway(f) {
+      try {
+        if (!roundData[activeHole - 1]) return;
+        roundData[activeHole - 1].fairway = f;
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        console.error("setFairway error:", err);
+      }
+    }
+
+    function setGir(g) {
+      try {
+        if (!roundData[activeHole - 1]) return;
+        roundData[activeHole - 1].gir = g;
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        console.error("setGir error:", err);
+      }
+    }
+
+    function changePutts(delta) {
+      try {
+        if (!roundData[activeHole - 1]) return;
+        let cur = parseInt(roundData[activeHole - 1].putts, 10);
+        if (isNaN(cur)) cur = 2;
+        let p = cur + delta;
+        if (p < 0) p = 0;
+        roundData[activeHole - 1].putts = p;
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        console.error("changePutts error:", err);
+      }
+    }
+
+    function changeScore(delta) {
+      try {
+        if (!roundData[activeHole - 1]) return;
+        let cur = parseInt(roundData[activeHole - 1].score, 10);
+        if (isNaN(cur)) cur = 4;
+        let s = cur + delta;
+        if (s < 1) s = 1;
+        roundData[activeHole - 1].score = s;
+        saveRound();
+        loadHole(activeHole);
+      } catch (err) {
+        console.error("changeScore error:", err);
+      }
+    }
+
+    function navigateHole(delta) {
+      try {
+        let target = activeHole + delta;
+        if (target >= 1 && target <= 18) {
+          loadHole(target);
+        }
+      } catch (err) {
+        console.error("navigateHole error:", err);
+      }
+    }
+
+    function saveRound() {
+      try {
+        localStorage.setItem('golf_scorecard_round', JSON.stringify(roundData));
+      } catch (e) {
+        console.warn("Storage quota or private mode restriction:", e);
+      }
+    }
+
+    function openSummary() {
+      const modal = document.getElementById('summaryModal');
+      // Guarantee modal visibility immediately
+      if (modal) {
+        modal.style.display = 'block';
+        modal.scrollTop = 0;
+      }
+
+      try {
+        let fScore = 0, fPar = 0, bScore = 0, bPar = 0, totPutts = 0;
+        let fwHits = 0, fwTotal = 0, girHits = 0;
+
+        if (Array.isArray(roundData)) {
+          roundData.forEach((h, idx) => {
+            if (!h) return;
+            const sc = (h.score !== undefined && !isNaN(parseInt(h.score, 10))) ? parseInt(h.score, 10) : (parseInt(h.par, 10) || 4);
+            const pr = (h.par !== undefined && !isNaN(parseInt(h.par, 10))) ? parseInt(h.par, 10) : 4;
+            const pt = (h.putts !== undefined && !isNaN(parseInt(h.putts, 10))) ? parseInt(h.putts, 10) : 0;
+
+            if (idx < 9) {
+              fScore += sc;
+              fPar += pr;
+            } else {
+              bScore += sc;
+              bPar += pr;
+            }
+
+            totPutts += pt;
+            if (h.fairway === 'yes') fwHits++;
+            if (h.fairway === 'yes' || h.fairway === 'no') fwTotal++;
+            if (h.gir === 'yes') girHits++;
+          });
+        }
+
+        const tScore = fScore + bScore;
+        const tPar = fPar + bPar;
+
+        function fmtDiff(diff) {
+          if (isNaN(diff) || diff === 0) return 'Even (E)';
+          return diff > 0 ? `+${diff}` : `${diff}`;
+        }
+
+        const elFs = document.getElementById('frontScore');
+        if (elFs) elFs.textContent = fScore;
+
+        const elFpd = document.getElementById('frontParDiff');
+        if (elFpd) elFpd.textContent = fmtDiff(fScore - fPar);
+
+        const elBs = document.getElementById('backScore');
+        if (elBs) elBs.textContent = bScore;
+
+        const elBpd = document.getElementById('backParDiff');
+        if (elBpd) elBpd.textContent = fmtDiff(bScore - bPar);
+
+        const elTs = document.getElementById('totalScore');
+        if (elTs) elTs.textContent = tScore;
+
+        const elTpd = document.getElementById('totalParDiff');
+        if (elTpd) elTpd.textContent = fmtDiff(tScore - tPar);
+
+        const elFw = document.getElementById('sumFairways');
+        if (elFw) elFw.textContent = fwTotal > 0 ? `${Math.round((fwHits / fwTotal) * 100)}%` : 'N/A';
+
+        const elGir = document.getElementById('sumGir');
+        if (elGir) elGir.textContent = `${Math.round((girHits / 18) * 100)}%`;
+
+        const elPutts = document.getElementById('sumPutts');
+        if (elPutts) elPutts.textContent = totPutts;
+
+      } catch (err) {
+        console.error("Summary computation error:", err);
+      }
+    }
+
+    function closeSummary() {
+      try {
+        const modal = document.getElementById('summaryModal');
+        if (modal) modal.style.display = 'none';
+      } catch (err) {
+        console.error("closeSummary error:", err);
+      }
+    }
+
+    function resetRound() {
+      try {
+        if (confirm("Reset and clear scorecard for a brand new round?")) {
+          roundData = JSON.parse(JSON.stringify(defaultData));
+          saveRound();
+          closeSummary();
+          loadHole(1);
+        }
+      } catch (err) {
+        console.error("resetRound error:", err);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
