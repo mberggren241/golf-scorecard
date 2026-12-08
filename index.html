@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.9</title>
+  <title>Golf Scorecard & Stat Tracker v2.9.1</title>
   <style>
     :root {
       --bg: #07130e;
@@ -83,7 +83,6 @@
       font-weight: 800;
     }
 
-    /* Course & Date Sub-header */
     .course-bar {
       display: flex;
       justify-content: space-between;
@@ -98,7 +97,6 @@
     .course-title { font-weight: 700; color: #34d399; }
     .round-date { color: var(--text-dim); }
 
-    /* GPS Status & Live Accuracy Banner */
     .gps-status-banner {
       background: #082f49;
       border: 1px solid #0369a1;
@@ -114,7 +112,6 @@
     }
     .gps-status-banner.active { display: flex; }
 
-    /* Hole Navigation Rail */
     .hole-nav {
       display: flex;
       gap: 6px;
@@ -147,7 +144,6 @@
     }
     .hole-pill.active .h-num, .hole-pill.active .h-par { color: #042f2e; font-weight: 800; }
 
-    /* Main Card */
     .hole-card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
@@ -231,7 +227,6 @@
       font-weight: 800;
     }
 
-    /* Dedicated Readout & Input Boxes */
     .hit-display-box {
       background: #08281e;
       border: 1px solid #10b981;
@@ -254,7 +249,6 @@
       font-weight: 600;
     }
 
-    /* GPS Action Buttons */
     .gps-action-btn {
       background: #075985;
       color: #f0f9ff;
@@ -274,11 +268,6 @@
       background: #0284c7;
       border-color: #7dd3fc;
       animation: pulse 1.5s infinite;
-    }
-    .gps-action-btn.locked {
-      background: #065f46;
-      border-color: #34d399;
-      color: #ecfdf5;
     }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
@@ -328,7 +317,6 @@
       color: #34d399;
     }
 
-    /* Fixed Bottom Bar */
     .bottom-bar {
       position: fixed;
       bottom: 0;
@@ -362,7 +350,6 @@
       font-weight: 800;
     }
 
-    /* Modals */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -457,7 +444,6 @@
       margin-left: 10px;
     }
 
-    /* 5-Round Club Yardage Table Styling */
     .club-matrix-wrap {
       overflow-x: auto;
       border: 1px solid var(--card-border);
@@ -515,7 +501,7 @@
 
   <div class="top-bar">
     <div class="logo-area">
-      <span class="badge">V2.9</span>
+      <span class="badge">V2.9.1</span>
       <span class="title">Scorecard</span>
     </div>
     <div class="top-btn-group">
@@ -525,13 +511,11 @@
     </div>
   </div>
 
-  <!-- Course & Tee Display Bar -->
   <div class="course-bar">
     <span class="course-title" id="courseDisplayName">Carolina Springs (White)</span>
     <span class="round-date" id="courseRatingDisplay">70.8 / 125 · <span id="currentDateDisplay">Dec 7, 2026</span></span>
   </div>
 
-  <!-- Live GPS Tracking Notification Bar -->
   <div class="gps-status-banner" id="gpsBanner">
     <span id="gpsBannerText">📍 Tee point recorded. Walk to your ball...</span>
     <button type="button" style="background:transparent; border:none; color:#7dd3fc; font-weight:700; cursor:pointer;" onclick="cancelGpsTracking()">Cancel</button>
@@ -561,7 +545,7 @@
       </div>
     </div>
 
-    <!-- Tee Shot Row: [Hit: ___ yds] [Club Select] [📍 Mark Tee] -->
+    <!-- Tee Shot -->
     <div class="field-group">
       <div class="field-label-row">
         <label class="field-label">Tee Shot (Drive Distance & Club)</label>
@@ -569,7 +553,6 @@
       <div class="shot-interactive-row">
         <div class="hit-display-box empty" id="boxDriveHit">Hit: --</div>
         <select class="club-select" id="teeClub" onchange="updateHoleData('teeClub', this.value)">
-          <!-- Populated from MASTER_CLUB_LIST -->
         </select>
         <button type="button" class="gps-action-btn" id="btnMarkTee" onclick="handleMarkTeeClick()">📍 Mark Tee</button>
       </div>
@@ -585,7 +568,7 @@
       </div>
     </div>
 
-    <!-- Second Shot Row: [Hit: ___ yds] [Club Select] [📍 At Ball 1] -->
+    <!-- Second Shot -->
     <div class="field-group">
       <div class="field-label-row">
         <label class="field-label">Second Shot (Distance Hit & Club)</label>
@@ -593,13 +576,12 @@
       <div class="shot-interactive-row">
         <div class="hit-display-box empty" id="boxShot2Hit">Hit: --</div>
         <select class="club-select" id="shot2Club" onchange="updateHoleData('shot2Club', this.value)">
-          <!-- Populated from MASTER_CLUB_LIST -->
         </select>
         <button type="button" class="gps-action-btn" id="btnAtBallShot2" onclick="handleAtBallShot2Click()" title="Calculate drive and start Shot 2 origin">📍 At Ball 1</button>
       </div>
     </div>
 
-    <!-- Third Shot Row: [Hit: ___ yds] [Club Select] [📍 At Ball 2] -->
+    <!-- Third Shot -->
     <div class="field-group">
       <div class="field-label-row">
         <label class="field-label">Third Shot (Distance Hit & Club)</label>
@@ -607,13 +589,12 @@
       <div class="shot-interactive-row">
         <div class="hit-display-box empty" id="boxShot3Hit">Hit: --</div>
         <select class="club-select" id="shot3Club" onchange="updateHoleData('shot3Club', this.value)">
-          <!-- Populated from MASTER_CLUB_LIST -->
         </select>
         <button type="button" class="gps-action-btn" id="btnAtBallShot3" onclick="handleAtBallShot3Click()" title="Measure Shot 2 and start Shot 3 origin">📍 At Ball 2</button>
       </div>
     </div>
 
-    <!-- Shot 3 Finish / Green Arrival Row (The 3rd At Ball Click!) -->
+    <!-- Shot 3 Arrival / Green Button -->
     <div class="field-group">
       <div class="field-label-row">
         <label class="field-label">Third Shot Arrival / At Green</label>
@@ -624,7 +605,7 @@
       </div>
     </div>
 
-    <!-- Green in Regulation -->
+    <!-- GIR -->
     <div class="field-group">
       <label class="field-label">Hit Green in Regulation (GIR)?</label>
       <div class="btn-row" id="girBtns">
@@ -633,7 +614,7 @@
       </div>
     </div>
 
-    <!-- Putts & Score -->
+    <!-- Score & Putts -->
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px;">
       <div class="field-group">
         <label class="field-label">How Many Putts?</label>
@@ -654,14 +635,13 @@
     </div>
   </div>
 
-  <!-- Bottom Navigation -->
   <div class="bottom-bar">
     <button class="nav-action-btn" type="button" onclick="navigateHole(-1)">◀ Prev</button>
     <button class="nav-action-btn" type="button" onclick="navigateHole(1)">Next ▶</button>
     <button class="nav-action-btn done-btn" type="button" id="btnBottomDone">✓ Done</button>
   </div>
 
-  <!-- Actual Club Yardages 5-Round Matrix Modal -->
+  <!-- Club Yardages Modal -->
   <div class="modal-overlay" id="clubYardagesModal">
     <div class="modal-card">
       <div class="modal-title">Actual Club Yardages</div>
@@ -671,7 +651,6 @@
 
       <div class="club-matrix-wrap">
         <table class="club-matrix-table" id="clubMatrixTable">
-          <!-- Dynamically generated header and club averages -->
         </table>
       </div>
 
@@ -681,7 +660,7 @@
     </div>
   </div>
 
-  <!-- Course Selector Modal (Prompted on Start New Round) -->
+  <!-- Course Selector Modal -->
   <div class="modal-overlay" id="courseSetupModal">
     <div class="modal-card">
       <div class="modal-title">Start New Round</div>
@@ -703,7 +682,6 @@
       <div class="select-input-group">
         <label>Tee Box</label>
         <select class="club-select" id="teeSelect" onchange="onTeeSelectChange()">
-          <!-- Populated dynamically -->
         </select>
       </div>
 
@@ -719,12 +697,11 @@
     </div>
   </div>
 
-  <!-- Round History & Saved Rounds Management Modal -->
+  <!-- Round History Modal -->
   <div class="modal-overlay" id="historyModal">
     <div class="modal-card">
       <div class="modal-title">Saved Rounds & History</div>
       <div id="historyListContainer" style="max-height: 50vh; overflow-y: auto; margin-bottom: 14px;">
-        <!-- Round cards generated here -->
       </div>
       <div style="display: flex; gap: 10px;">
         <button class="nav-action-btn" type="button" onclick="closeHistoryModal()">Close</button>
@@ -800,7 +777,6 @@
     let activeHole = 1;
     let roundDate = new Date().toISOString().slice(0, 10);
 
-    // Master Bag - 15 clubs including Gap Wedge & Sand Wedge
     const MASTER_CLUB_LIST = [
       "Driver (Big Bertha)",
       "3-Wood",
@@ -972,21 +948,81 @@
           gir: 'yes',
           putts: 2,
           score: par,
-          gpsTee: null,      // Start of Hole
-          gpsShot2: null,    // End of Drive / Start of Shot 2 (Ball 1)
-          gpsShot3: null,    // End of Shot 2 / Start of Shot 3 (Ball 2)
-          gpsShot4: null     // End of Shot 3 (Ball 3 / Green)
+          gpsTee: null,
+          gpsShot2: null,
+          gpsShot3: null,
+          gpsShot4: null
         };
       });
     }
 
     let roundData = buildRoundTemplate(activeCourseKey, activeTeeKey);
 
+    // Automatic migration to recover rounds saved under previous version keys
+    function getHistory() {
+      try {
+        const primary = localStorage.getItem('golf_scorecard_history_master');
+        if (primary) {
+          return JSON.parse(primary);
+        }
+
+        // Scan all past version keys and merge them
+        const legacyKeys = [
+          'golf_scorecard_history_v29',
+          'golf_scorecard_history_v28',
+          'golf_scorecard_history_v27',
+          'golf_scorecard_history_v26',
+          'golf_scorecard_history_v25',
+          'golf_scorecard_history_v24'
+        ];
+
+        let merged = [];
+        for (const k of legacyKeys) {
+          const val = localStorage.getItem(k);
+          if (val) {
+            try {
+              const parsed = JSON.parse(val);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                parsed.forEach(item => {
+                  if (!merged.some(m => m.id === item.id || (m.date === item.date && m.score === item.score))) {
+                    merged.push(item);
+                  }
+                });
+              }
+            } catch (err) {}
+          }
+        }
+
+        if (merged.length > 0) {
+          localStorage.setItem('golf_scorecard_history_master', JSON.stringify(merged));
+          return merged;
+        }
+
+        return [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHistory(list) {
+      try {
+        localStorage.setItem('golf_scorecard_history_master', JSON.stringify(list));
+      } catch (e) {
+        console.warn("History save error:", e);
+      }
+    }
+
     try {
-      const stored = localStorage.getItem('golf_scorecard_round_v29');
-      const storedMeta = localStorage.getItem('golf_scorecard_meta_v29');
-      if (stored) {
-        const parsed = JSON.parse(stored);
+      // Check active round under master key or prior version keys
+      const activeStored = localStorage.getItem('golf_scorecard_round_master') ||
+                           localStorage.getItem('golf_scorecard_round_v29') ||
+                           localStorage.getItem('golf_scorecard_round_v28');
+      const storedMeta = localStorage.getItem('golf_scorecard_meta_master') ||
+                         localStorage.getItem('golf_scorecard_meta_v29') ||
+                         localStorage.getItem('golf_scorecard_meta_v28');
+
+      if (activeStored) {
+        const parsed = JSON.parse(activeStored);
         if (Array.isArray(parsed) && parsed.length === 18) {
           roundData = parsed;
         }
@@ -1096,7 +1132,6 @@
         const sVal = document.getElementById('scoreVal');
         if (sVal) sVal.textContent = (data.score !== undefined && data.score !== null) ? data.score : (data.par || 4);
 
-        // Update Dedicated Readout Boxes
         const boxDrive = document.getElementById('boxDriveHit');
         if (boxDrive) {
           if (data.driveDistance) {
@@ -1130,7 +1165,6 @@
           }
         }
 
-        // GPS Buttons State
         const btnTee = document.getElementById('btnMarkTee');
         if (btnTee) {
           if (data.gpsTee) {
@@ -1286,8 +1320,8 @@
 
     function saveRound() {
       try {
-        localStorage.setItem('golf_scorecard_round_v29', JSON.stringify(roundData));
-        localStorage.setItem('golf_scorecard_meta_v29', JSON.stringify({
+        localStorage.setItem('golf_scorecard_round_master', JSON.stringify(roundData));
+        localStorage.setItem('golf_scorecard_meta_master', JSON.stringify({
           courseKey: activeCourseKey,
           teeKey: activeTeeKey,
           roundDate: roundDate
@@ -1297,7 +1331,6 @@
       }
     }
 
-    // --- High-Precision GPS Calculation Logic with Strict Accuracy Gate ---
     function calculateYards(lat1, lon1, lat2, lon2) {
       const R = 6371000;
       const toRad = deg => deg * (Math.PI / 180);
@@ -1310,7 +1343,6 @@
       return Math.round(R * c * 1.09361);
     }
 
-    // High accuracy satellite acquisition: rejects coarse cellular fixes (> 35 ft)
     function getHighAccuracyGPS(buttonElement, statusLabel) {
       return new Promise((resolve, reject) => {
         if (!navigator.geolocation) {
@@ -1320,7 +1352,7 @@
 
         let bestPosition = null;
         let attempts = 0;
-        const maxAttempts = 12; // up to ~6 seconds of refinement
+        const maxAttempts = 12;
 
         const watchId = navigator.geolocation.watchPosition(
           pos => {
@@ -1334,7 +1366,6 @@
               buttonElement.textContent = `🛰️ ±${accFeet}ft...`;
             }
 
-            // If accuracy is tight (< 30 ft = 10 yards), accept immediately!
             if (accFeet <= 30 || attempts >= maxAttempts) {
               navigator.geolocation.clearWatch(watchId);
               resolve({
@@ -1351,7 +1382,6 @@
           { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
         );
 
-        // Safety fallback timeout
         setTimeout(() => {
           navigator.geolocation.clearWatch(watchId);
           if (bestPosition) {
@@ -1405,7 +1435,7 @@
         const pos = await getHighAccuracyGPS(btn, "Ball 1");
         const driveYds = calculateYards(hData.gpsTee.lat, hData.gpsTee.lng, pos.lat, pos.lng);
         
-        hData.gpsShot2 = pos; // Ball 1 becomes origin for Shot 2
+        hData.gpsShot2 = pos;
         hData.driveDistance = driveYds;
 
         saveRound();
@@ -1431,7 +1461,7 @@
         const pos = await getHighAccuracyGPS(btn, "Ball 2");
         const shot2Dist = calculateYards(hData.gpsShot2.lat, hData.gpsShot2.lng, pos.lat, pos.lng);
         
-        hData.gpsShot3 = pos; // Ball 2 becomes origin for Shot 3
+        hData.gpsShot3 = pos;
         hData.shot2Distance = shot2Dist;
         
         saveRound();
@@ -1499,7 +1529,6 @@
       }
     }
 
-    // --- Actual Club Yardages 5-Round Matrix Logic ---
     function openClubYardagesModal() {
       const modal = document.getElementById('clubYardagesModal');
       const table = document.getElementById('clubMatrixTable');
@@ -1608,7 +1637,6 @@
       if (modal) modal.style.display = 'none';
     }
 
-    // --- Summary & Calculations ---
     function openSummary() {
       const modal = document.getElementById('summaryModal');
       if (modal) {
@@ -1771,24 +1799,6 @@
         updateCourseHeaderDisplay();
         renderNav();
         loadHole(1);
-      }
-    }
-
-    // --- History & Delete Round Management ---
-    function getHistory() {
-      try {
-        const h = localStorage.getItem('golf_scorecard_history_v29');
-        return h ? JSON.parse(h) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveHistory(list) {
-      try {
-        localStorage.setItem('golf_scorecard_history_v29', JSON.stringify(list));
-      } catch (e) {
-        console.warn("History save error:", e);
       }
     }
 
