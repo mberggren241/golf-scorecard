@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.9.1</title>
+  <title>Golf Scorecard & Stat Tracker v2.9.2</title>
   <style>
     :root {
       --bg: #07130e;
@@ -269,6 +269,11 @@
       border-color: #7dd3fc;
       animation: pulse 1.5s infinite;
     }
+    .gps-action-btn.locked {
+      background: #065f46;
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
     @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
       70% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
@@ -501,7 +506,7 @@
 
   <div class="top-bar">
     <div class="logo-area">
-      <span class="badge">V2.9.1</span>
+      <span class="badge">V2.9.2</span>
       <span class="title">Scorecard</span>
     </div>
     <div class="top-btn-group">
@@ -614,7 +619,7 @@
       </div>
     </div>
 
-    <!-- Score & Putts -->
+    <!-- Putts & Score -->
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px;">
       <div class="field-group">
         <label class="field-label">How Many Putts?</label>
@@ -697,15 +702,18 @@
     </div>
   </div>
 
-  <!-- Round History Modal -->
+  <!-- Round History Modal with Deep Recovery -->
   <div class="modal-overlay" id="historyModal">
     <div class="modal-card">
       <div class="modal-title">Saved Rounds & History</div>
       <div id="historyListContainer" style="max-height: 50vh; overflow-y: auto; margin-bottom: 14px;">
       </div>
-      <div style="display: flex; gap: 10px;">
-        <button class="nav-action-btn" type="button" onclick="closeHistoryModal()">Close</button>
-        <button class="nav-action-btn" style="background: #450a0a; border-color: var(--danger); color: #fca5a5;" type="button" onclick="clearActiveCurrentRound()">Reset Current Round</button>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+        <button class="nav-action-btn" style="background:#0284c7; border-color:#38bdf8;" type="button" onclick="runDeepStorageRecovery()">🔍 Deep Recover Rounds</button>
+        <button class="nav-action-btn" style="background: #450a0a; border-color: var(--danger); color: #fca5a5;" type="button" onclick="clearActiveCurrentRound()">Reset Current Screen</button>
+      </div>
+      <div style="display: flex;">
+        <button class="nav-action-btn done-btn" style="width:100%;" type="button" onclick="closeHistoryModal()">Close</button>
       </div>
     </div>
   </div>
@@ -958,50 +966,92 @@
 
     let roundData = buildRoundTemplate(activeCourseKey, activeTeeKey);
 
-    // Automatic migration to recover rounds saved under previous version keys
+    // Deep Recovery Routine: inspects every storage slot in the phone
+    function scanAndRecoverRounds() {
+      let masterHistory = [];
+      try {
+        const storedMaster = localStorage.getItem('golf_scorecard_history_master');
+        if (storedMaster) masterHistory = JSON.parse(storedMaster);
+      } catch (e) {}
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.includes('history') && key !== 'golf_scorecard_history_master') {
+          try {
+            const arr = JSON.parse(localStorage.getItem(key));
+            if (Array.isArray(arr)) {
+              arr.forEach(item => {
+                if (item && item.score && !masterHistory.some(m => m.id === item.id || (m.date === item.date && m.score === item.score))) {
+                  masterHistory.push(item);
+                }
+              });
+            }
+          } catch (e) {}
+        }
+      }
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.includes('round_') && !key.includes('master') && !key.includes('meta')) {
+          try {
+            const liveData = JSON.parse(localStorage.getItem(key));
+            if (Array.isArray(liveData) && liveData.length === 18) {
+              const playedHoles = liveData.filter(h => h && (h.driveDistance || h.shot2Distance || (h.score && h.score !== h.par)));
+              if (playedHoles.length > 0) {
+                let total = 0;
+                liveData.forEach(h => { total += (parseInt(h.score, 10) || h.par || 4); });
+                
+                let courseName = "Carolina Springs Golf Club";
+                let teeName = "Gold Tees";
+                let rDate = "2026-12-07";
+                try {
+                  const metaKey = key.replace('round_', 'meta_');
+                  const metaObj = JSON.parse(localStorage.getItem(metaKey));
+                  if (metaObj) {
+                    if (metaObj.courseKey && COURSE_DATABASE[metaObj.courseKey]) {
+                      courseName = COURSE_DATABASE[metaObj.courseKey].name;
+                    }
+                    if (metaObj.roundDate) rDate = metaObj.roundDate;
+                  }
+                } catch(e) {}
+
+                const liveItem = {
+                  id: 'recov_' + key + '_' + Date.now(),
+                  date: rDate,
+                  course: courseName,
+                  tee: teeName,
+                  score: total,
+                  rating: 70.4,
+                  slope: 125,
+                  data: liveData
+                };
+
+                if (!masterHistory.some(m => m.score === total && m.date === rDate)) {
+                  masterHistory.unshift(liveItem);
+                }
+
+                const currentPlayed = roundData.filter(h => h.driveDistance || h.shot2Distance);
+                if (currentPlayed.length === 0) {
+                  roundData = liveData;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      saveHistory(masterHistory);
+      return masterHistory;
+    }
+
     function getHistory() {
       try {
-        const primary = localStorage.getItem('golf_scorecard_history_master');
-        if (primary) {
-          return JSON.parse(primary);
+        const h = localStorage.getItem('golf_scorecard_history_master');
+        if (h && JSON.parse(h).length > 0) {
+          return JSON.parse(h);
         }
-
-        // Scan all past version keys and merge them
-        const legacyKeys = [
-          'golf_scorecard_history_v29',
-          'golf_scorecard_history_v28',
-          'golf_scorecard_history_v27',
-          'golf_scorecard_history_v26',
-          'golf_scorecard_history_v25',
-          'golf_scorecard_history_v24'
-        ];
-
-        let merged = [];
-        for (const k of legacyKeys) {
-          const val = localStorage.getItem(k);
-          if (val) {
-            try {
-              const parsed = JSON.parse(val);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                parsed.forEach(item => {
-                  if (!merged.some(m => m.id === item.id || (m.date === item.date && m.score === item.score))) {
-                    merged.push(item);
-                  }
-                });
-              }
-            } catch (err) {}
-          }
-        }
-
-        if (merged.length > 0) {
-          localStorage.setItem('golf_scorecard_history_master', JSON.stringify(merged));
-          return merged;
-        }
-
-        return [];
-      } catch (e) {
-        return [];
-      }
+      } catch (e) {}
+      return scanAndRecoverRounds();
     }
 
     function saveHistory(list) {
@@ -1013,31 +1063,8 @@
     }
 
     try {
-      // Check active round under master key or prior version keys
-      const activeStored = localStorage.getItem('golf_scorecard_round_master') ||
-                           localStorage.getItem('golf_scorecard_round_v29') ||
-                           localStorage.getItem('golf_scorecard_round_v28');
-      const storedMeta = localStorage.getItem('golf_scorecard_meta_master') ||
-                         localStorage.getItem('golf_scorecard_meta_v29') ||
-                         localStorage.getItem('golf_scorecard_meta_v28');
-
-      if (activeStored) {
-        const parsed = JSON.parse(activeStored);
-        if (Array.isArray(parsed) && parsed.length === 18) {
-          roundData = parsed;
-        }
-      }
-      if (storedMeta) {
-        const meta = JSON.parse(storedMeta);
-        if (meta.courseKey && meta.teeKey) {
-          activeCourseKey = meta.courseKey;
-          activeTeeKey = meta.teeKey;
-          if (meta.roundDate) roundDate = meta.roundDate;
-        }
-      }
-    } catch (e) {
-      console.warn("Storage read error:", e);
-    }
+      scanAndRecoverRounds();
+    } catch (e) {}
 
     function init() {
       try {
@@ -1842,7 +1869,7 @@
 
       const list = getHistory();
       if (list.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding: 20px; color: var(--text-dim); font-size: 14px;">No saved past rounds yet.<br>Tap "Save to History" in the Summary screen to archive completed rounds.</div>`;
+        container.innerHTML = `<div style="text-align:center; padding: 20px; color: var(--text-dim); font-size: 14px;">No saved past rounds yet.<br>Tap "Deep Recover Rounds" below to search all device slots.</div>`;
         return;
       }
 
@@ -1861,6 +1888,13 @@
         `;
         container.appendChild(div);
       });
+    }
+
+    function runDeepStorageRecovery() {
+      const recovered = scanAndRecoverRounds();
+      alert(`Storage scan complete! Found and recovered ${recovered.length} round(s).`);
+      openHistoryModal();
+      loadHole(activeHole);
     }
 
     function closeHistoryModal() {
