@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v2.9.2</title>
+  <title>Golf Scorecard & Stat Tracker v2.9.3</title>
   <style>
     :root {
       --bg: #06150e;
@@ -70,18 +70,24 @@
       margin-top: 12px;
     }
     .w-btn {
-      padding: 11px 6px;
-      border-radius: 8px;
+      padding: 12px 6px;
+      border-radius: 10px;
       font-size: 13px;
       font-weight: 800;
       border: 1px solid transparent;
       cursor: pointer;
       text-align: center;
       touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
-    .w-btn-blue { background: #0284c7; color: #fff; border-color: #38bdf8; }
-    .w-btn-dark { background: #1a3026; color: #e2e8f0; border-color: var(--card-border); }
-    .w-btn-green { background: #10b981; color: #042f2e; border-color: #34d399; }
+    .w-btn-blue { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%); color: #fff; border-color: #38bdf8; }
+    .w-btn-amber { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); color: #fff; border-color: #fbbf24; }
+    .w-btn-green { background: linear-gradient(180deg, #10b981 0%, #059669 100%); color: #042f2e; border-color: #34d399; }
+    .w-btn-dark { background: #1a3026; color: #e2e8f0; border-color: var(--card-border); box-shadow: none; }
 
     .welcome-section-heading {
       font-size: 20px;
@@ -138,53 +144,37 @@
       padding: 3px 2px;
     }
 
-    /* Resume Incomplete Round Overlay / Card */
-    .resume-prompt-card {
-      background: #102d21;
-      border: 2px solid #34d399;
-      border-radius: 14px;
-      padding: 18px 14px;
-      margin-bottom: 14px;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.5);
-    }
-    .resume-prompt-title {
-      font-size: 16px;
-      font-style: italic;
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 14px;
-      color: #f0fdf4;
-    }
-    .resume-btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .resume-btn {
-      padding: 13px 8px;
-      font-size: 13px;
-      font-weight: 800;
+    /* Bottom Action Buttons on Welcome Screen */
+    .generic-card-btn {
+      background: #143628;
+      border: 2px solid #ffffff;
       border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid #38bdf8;
-      background: #0284c7;
+      padding: 16px 14px;
+      text-align: center;
+      font-size: 19px;
+      font-weight: 700;
       color: #ffffff;
-      touch-action: manipulation;
-      text-align: center;
-    }
-    .resume-btn-return {
-      width: 100%;
-      padding: 12px;
-      font-size: 13px;
-      font-weight: 700;
-      background: #17382b;
-      border: 1px solid var(--card-border);
-      color: #a7f3d0;
-      border-radius: 8px;
       cursor: pointer;
-      text-align: center;
       touch-action: manipulation;
+    }
+    .generic-card-btn:active {
+      background: #1b4936;
+    }
+    .load-open-round-btn {
+      background: #143628;
+      border: 2px solid #ffffff;
+      border-radius: 8px;
+      padding: 16px 14px;
+      text-align: center;
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: none;
+    }
+    .load-open-round-btn:active {
+      background: #1b4936;
     }
 
     /* Course & Tee Selector Screen */
@@ -264,6 +254,19 @@
       color: #64748b;
       cursor: not-allowed;
       pointer-events: none;
+    }
+    .resume-btn-return {
+      width: 100%;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #17382b;
+      border: 1px solid var(--card-border);
+      color: #a7f3d0;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      touch-action: manipulation;
     }
 
     /* Main Scorecard Scoring Screen */
@@ -422,13 +425,38 @@
       font-weight: 800;
     }
 
-    /* Upgraded 3-Column Shot Grid: Button Left | Dropdown Center | Yardage Right */
+    /* Updated 3-Column Shot Grid: Club Left | Yardage Center | Calc Distance Right */
     .shot-grid-row {
       display: grid;
-      grid-template-columns: 108px 1fr 78px;
+      grid-template-columns: 1fr 72px 102px;
       gap: 6px;
       align-items: center;
       margin-top: 4px;
+    }
+    .club-select {
+      width: 100%;
+      background: #091a13;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 10px 6px;
+      border-radius: 7px;
+      font-size: 13px;
+      outline: none;
+    }
+    .yard-hit-display {
+      background: #07150f;
+      border: 1px solid var(--card-border);
+      color: #34d399;
+      padding: 10px 4px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .yard-hit-display.has-yards {
+      border-color: var(--accent);
+      background: #0a251b;
     }
     .gps-action-btn {
       background: #0284c7;
@@ -446,31 +474,6 @@
     .gps-action-btn.active-gps {
       background: #059669;
       border-color: #34d399;
-    }
-    .club-select {
-      width: 100%;
-      background: #091a13;
-      border: 1px solid var(--card-border);
-      color: #fff;
-      padding: 10px 6px;
-      border-radius: 7px;
-      font-size: 13px;
-      outline: none;
-    }
-    .yard-hit-display {
-      background: #07150f;
-      border: 1px solid var(--card-border);
-      color: #34d399;
-      padding: 9px 4px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 800;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .yard-hit-display.has-yards {
-      border-color: var(--accent);
-      background: #0a251b;
     }
 
     .counter-row { display: flex; align-items: center; gap: 8px; }
@@ -607,22 +610,12 @@
     <!-- Top Welcome Header & Navigation -->
     <div class="welcome-header">
       <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-      <div class="welcome-ver">v2.9.2</div>
+      <div class="welcome-ver">V2.9.3</div>
       <div class="welcome-nav-row">
         <button type="button" class="w-btn w-btn-blue" onclick="openClubYardagesModal()">🎯 Club Yardages</button>
-        <button type="button" class="w-btn w-btn-dark" onclick="openHistoryModal()">📂 Rounds</button>
+        <button type="button" class="w-btn w-btn-amber" onclick="openHistoryModal()">📂 Rounds</button>
         <button type="button" class="w-btn w-btn-green" onclick="openSummary()">📊 Summary</button>
       </div>
-    </div>
-
-    <!-- Resume Unfinished Round Prompt (Appears dynamically if round active) -->
-    <div class="resume-prompt-card" id="resumePromptBox" style="display: none;">
-      <div class="resume-prompt-title">Your last round that was not completed</div>
-      <div class="resume-btn-row">
-        <button type="button" class="resume-btn" onclick="resumeActiveRound()">Load it, I will complete it</button>
-        <button type="button" class="resume-btn" style="background:#7f1d1d; border-color:#ef4444;" onclick="deleteUnfinishedRound()">Just delete it</button>
-      </div>
-      <button type="button" class="resume-btn-return" onclick="dismissResumeBox()">Return to Welcome Page</button>
     </div>
 
     <div class="welcome-section-heading">Select Course to Play</div>
@@ -672,11 +665,14 @@
         </div>
       </div>
 
-      <!-- Generic Scorecard Card -->
-      <div class="course-card-select" onclick="chooseCourse('standard_72')" style="text-align: center; padding: 24px 14px;">
-        <div style="font-size: 18px; font-weight: 800; border: 1px solid var(--accent); padding: 12px; border-radius: 8px; color: #fff;">
-          Generic Par 72 Scorecard
-        </div>
+      <!-- Generic Scorecard Button -->
+      <div class="generic-card-btn" onclick="chooseCourse('standard_72')">
+        Generic Scorecard
+      </div>
+
+      <!-- Conditional Load Open Round Button (Shows automatically when an unfinished round exists) -->
+      <div class="load-open-round-btn" id="btnLoadOpenRound" onclick="resumeActiveRound()">
+        Load Open Round
       </div>
 
     </div>
@@ -688,8 +684,6 @@
       <div class="course-card-mini-title" id="teeScreenCourseName">Carolina Springs Golf Club</div>
       <div style="text-align: center; font-size: 12px; color: var(--text-dim); margin-bottom: 12px;" id="teeScreenLocation">Fountain Inn, SC · Par 72</div>
       
-      <div class="scorecard-img-placeholder" id="teeScreenMiniScorecard" style="margin-bottom: 14px;"></div>
-
       <div class="tee-screen-header">Select Teebox</div>
       <div class="tee-list" id="teeOptionsContainer">
         <!-- Dynamically populated tee rows -->
@@ -705,12 +699,12 @@
     
     <div class="top-bar">
       <div style="display: flex; align-items: center; gap: 6px;">
-        <span style="background:var(--accent); color:#064e3b; font-weight:800; font-size:11px; padding:3px 6px; border-radius:4px;">V2.9.2</span>
-        <button type="button" class="w-btn w-btn-dark" style="padding:4px 8px; font-size:11px;" onclick="showScreen('screenWelcome')">🏠 Welcome</button>
+        <span style="background:var(--accent); color:#064e3b; font-weight:800; font-size:11px; padding:3px 6px; border-radius:4px;">V2.9.3</span>
+        <button type="button" class="w-btn w-btn-dark" style="padding:4px 8px; font-size:11px;" onclick="refreshWelcomeAndShow()">🏠 Welcome</button>
       </div>
       <div style="display: flex; gap: 6px;">
         <button type="button" class="w-btn w-btn-blue" style="padding:6px 10px; font-size:12px;" onclick="openClubYardagesModal()">🎯 Matrix</button>
-        <button type="button" class="w-btn w-btn-dark" style="padding:6px 10px; font-size:12px;" onclick="openHistoryModal()">📂 Rounds</button>
+        <button type="button" class="w-btn w-btn-amber" style="padding:6px 10px; font-size:12px;" onclick="openHistoryModal()">📂 Rounds</button>
         <button type="button" class="w-btn w-btn-green" style="padding:6px 10px; font-size:12px;" onclick="openSummary()">📊 Done</button>
       </div>
     </div>
@@ -718,7 +712,7 @@
     <!-- Course & Tee Display Bar -->
     <div class="course-bar">
       <span class="course-title" id="scoringCourseHeader">Carolina Springs (White)</span>
-      <span class="round-date" id="scoringRatingHeader">70.8 / 125 · <span id="scoringDateDisplay">2026-12-08</span></span>
+      <span class="round-date" id="scoringRatingHeader">70.8 / 125 · <span id="scoringDateDisplay">2026-12-09</span></span>
     </div>
 
     <!-- Holes 1-18 Navigation Rail -->
@@ -751,39 +745,33 @@
         📍 Press here to initialize beginning point for distance calc for hole
       </button>
 
-      <!-- TEE SHOT: Button Left | Club Center | Yardage Right -->
+      <!-- TEE SHOT: Club Left | Yardage Center | Calc Distance Right -->
       <div class="field-group">
         <label class="field-label">Tee Shot (Drive Distance & Club)</label>
         <div class="shot-grid-row">
-          <button type="button" class="gps-action-btn" id="btnGpsTee" onclick="handleGpsClick('tee')">Calc Distance</button>
-          <select class="club-select" id="teeClub" onchange="updateHoleField('teeClub', this.value)">
-            <!-- Populated from master club bag -->
-          </select>
+          <select class="club-select" id="teeClub" onchange="updateHoleField('teeClub', this.value)"></select>
           <div class="yard-hit-display" id="dispTeeYards">Hit: --</div>
+          <button type="button" class="gps-action-btn" id="btnGpsTee" onclick="handleGpsClick('tee')">Calc Distance</button>
         </div>
       </div>
 
-      <!-- SECOND SHOT: Button Left | Club Center | Yardage Right -->
+      <!-- SECOND SHOT: Club Left | Yardage Center | Calc Distance Right -->
       <div class="field-group">
         <label class="field-label">Second Shot (Distance Hit & Club)</label>
         <div class="shot-grid-row">
-          <button type="button" class="gps-action-btn" id="btnGpsShot2" onclick="handleGpsClick('shot2')">Calc Distance/At</button>
-          <select class="club-select" id="shot2Club" onchange="updateHoleField('shot2Club', this.value)">
-            <!-- Populated from master club bag -->
-          </select>
+          <select class="club-select" id="shot2Club" onchange="updateHoleField('shot2Club', this.value)"></select>
           <div class="yard-hit-display" id="dispShot2Yards">Hit: --</div>
+          <button type="button" class="gps-action-btn" id="btnGpsShot2" onclick="handleGpsClick('shot2')">Calc Distance</button>
         </div>
       </div>
 
-      <!-- THIRD SHOT: Button Left | Club Center | Yardage Right -->
+      <!-- THIRD SHOT: Club Left | Yardage Center | Calc Distance Right -->
       <div class="field-group">
         <label class="field-label">Third Shot (Distance Hit & Club)</label>
         <div class="shot-grid-row">
-          <button type="button" class="gps-action-btn" id="btnGpsShot3" onclick="handleGpsClick('shot3')">Calc Distance/At</button>
-          <select class="club-select" id="shot3Club" onchange="updateHoleField('shot3Club', this.value)">
-            <!-- Populated from master club bag -->
-          </select>
+          <select class="club-select" id="shot3Club" onchange="updateHoleField('shot3Club', this.value)"></select>
           <div class="yard-hit-display" id="dispShot3Yards">Hit: --</div>
+          <button type="button" class="gps-action-btn" id="btnGpsShot3" onclick="handleGpsClick('shot3')">Calc Distance</button>
         </div>
       </div>
 
@@ -846,9 +834,7 @@
       </div>
       
       <div style="overflow-x: auto;">
-        <table class="club-matrix-table" id="clubMatrixTable">
-          <!-- Dynamically generated rows -->
-        </table>
+        <table class="club-matrix-table" id="clubMatrixTable"></table>
       </div>
 
       <button class="nav-action-btn done-btn" style="width: 100%; margin-top: 10px;" type="button" onclick="closeClubYardagesModal()">Return to Scorecard</button>
@@ -862,7 +848,7 @@
       <div id="historyListContainer" style="max-height: 50vh; overflow-y: auto; margin-bottom: 14px;"></div>
       <div style="display: flex; gap: 10px;">
         <button class="nav-action-btn" type="button" onclick="closeHistoryModal()">Close</button>
-        <button class="nav-action-btn" style="background:#450a0a; border-color:var(--danger); color:#fca5a5;" type="button" onclick="clearCurrentRoundStorage()">Reset Current Round</button>
+        <button class="nav-action-btn" style="background:#450a0a; border-color:var(--danger); color:#fca5a5;" type="button" onclick="clearCurrentRoundStorage()">Reset / Close Open Round</button>
       </div>
     </div>
   </div>
@@ -920,25 +906,23 @@
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
         <button class="nav-action-btn" style="background:#0284c7; border-color:#38bdf8;" type="button" onclick="exportToCSV()">📥 Export to CSV</button>
-        <button class="nav-action-btn done-btn" type="button" onclick="saveToHistoryArchive()">💾 Save Round</button>
+        <button class="nav-action-btn done-btn" type="button" onclick="saveToHistoryArchive()">💾 Save & Finish</button>
       </div>
 
       <div style="margin-top: 10px; display: flex; gap: 10px;">
         <button class="nav-action-btn" type="button" onclick="closeSummary()">Return to Scorecard</button>
-        <button class="nav-action-btn" style="background:#334155;" type="button" onclick="showScreen('screenWelcome'); closeSummary();">Welcome Screen</button>
+        <button class="nav-action-btn" style="background:#334155;" type="button" onclick="refreshWelcomeAndShow(); closeSummary();">Welcome Screen</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Master Club List
     const MASTER_CLUBS = [
       "Driver (Big Bertha)", "3-Wood", "5-Wood", "3-Hybrid", 
       "4-Iron", "5-Iron", "6-Iron", "7-Iron", "8-Iron", "9-Iron", 
       "Pitching Wedge", "Gap Wedge", "Sand Wedge", "Lob Wedge", "Putter / Chip"
     ];
 
-    // Preloaded Course Library
     const COURSE_DATABASE = {
       carolina_springs: {
         name: "Carolina Springs Golf Club",
@@ -977,7 +961,6 @@
       }
     };
 
-    // State Variables
     let activeHole = 1;
     let selectedCourseKey = "carolina_springs";
     let selectedTeeKey = null;
@@ -986,19 +969,27 @@
     let roundDate = new Date().toISOString().slice(0, 10);
     let roundData = [];
 
-    // GPS runtime points
-    let holeOriginCoords = null; // Stored from top init button
-    let shotOrigins = {
-      tee: null,
-      shot2: null,
-      shot3: null
-    };
+    let holeOriginCoords = null;
+    let shotOrigins = { tee: null, shot2: null, shot3: null };
 
     function showScreen(screenId) {
       document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active-screen'));
       const tgt = document.getElementById(screenId);
       if (tgt) tgt.classList.add('active-screen');
       window.scrollTo(0, 0);
+    }
+
+    function updateLoadOpenRoundVisibility() {
+      const btn = document.getElementById('btnLoadOpenRound');
+      if (!btn) return;
+      const savedRound = localStorage.getItem('golf_scorecard_round_v29');
+      const savedMeta = localStorage.getItem('golf_scorecard_meta_v29');
+      btn.style.display = (savedRound && savedMeta) ? 'block' : 'none';
+    }
+
+    function refreshWelcomeAndShow() {
+      updateLoadOpenRoundVisibility();
+      showScreen('screenWelcome');
     }
 
     function initClubDropdowns() {
@@ -1043,7 +1034,6 @@
     function appInit() {
       initClubDropdowns();
 
-      // Check for saved in-progress round in localStorage
       const savedRound = localStorage.getItem('golf_scorecard_round_v29');
       const savedMeta = localStorage.getItem('golf_scorecard_meta_v29');
 
@@ -1054,50 +1044,40 @@
           activeTeeKey = parsedMeta.teeKey || "white";
           roundDate = parsedMeta.roundDate || roundDate;
           roundData = JSON.parse(savedRound);
-
-          // Show incomplete round prompt on Welcome screen
-          const prompt = document.getElementById('resumePromptBox');
-          if (prompt) prompt.style.display = 'block';
         } catch (e) {
           console.warn("Storage parse error:", e);
         }
       }
 
-      showScreen('screenWelcome');
+      refreshWelcomeAndShow();
     }
 
-    // Resume / Incomplete round handlers
     function resumeActiveRound() {
+      const savedRound = localStorage.getItem('golf_scorecard_round_v29');
+      const savedMeta = localStorage.getItem('golf_scorecard_meta_v29');
+      if (savedRound && savedMeta) {
+        try {
+          const parsedMeta = JSON.parse(savedMeta);
+          activeCourseKey = parsedMeta.courseKey || "carolina_springs";
+          activeTeeKey = parsedMeta.teeKey || "white";
+          roundDate = parsedMeta.roundDate || roundDate;
+          roundData = JSON.parse(savedRound);
+        } catch (e) {}
+      }
       updateScoringDisplay();
       renderNav();
       loadHole(1);
       showScreen('screenScoring');
     }
 
-    function deleteUnfinishedRound() {
-      if (confirm("Delete the unfinished round and clear its data?")) {
-        localStorage.removeItem('golf_scorecard_round_v29');
-        localStorage.removeItem('golf_scorecard_meta_v29');
-        const prompt = document.getElementById('resumePromptBox');
-        if (prompt) prompt.style.display = 'none';
-      }
-    }
-
-    function dismissResumeBox() {
-      const prompt = document.getElementById('resumePromptBox');
-      if (prompt) prompt.style.display = 'none';
-    }
-
-    // Course & Tee Selector Logic
     function chooseCourse(courseKey) {
       selectedCourseKey = courseKey;
-      selectedTeeKey = null; // Must select tee
+      selectedTeeKey = null;
       const c = COURSE_DATABASE[courseKey];
 
       document.getElementById('teeScreenCourseName').textContent = c.name;
       document.getElementById('teeScreenLocation').textContent = `${c.location} · Par 72`;
 
-      // Render Tee Rows
       const container = document.getElementById('teeOptionsContainer');
       container.innerHTML = '';
 
@@ -1171,6 +1151,7 @@
     function loadHole(num) {
       activeHole = num;
       const data = roundData[num - 1];
+      if (!data) return;
 
       document.getElementById('currentHoleLabel').textContent = `Hole #${data.hole}`;
       document.getElementById('currentHcpLabel').textContent = `HCP ${data.hcp}`;
@@ -1207,7 +1188,6 @@
         pill.classList.toggle('active', (idx + 1) === activeHole);
       });
 
-      // Reset button highlights
       document.getElementById('btnInitHoleGps').classList.remove('marked');
       document.getElementById('btnInitHoleGps').textContent = '📍 Press here to initialize beginning point for distance calc for hole';
       document.getElementById('btnGpsTee').classList.toggle('active-gps', Boolean(data.teeHit));
@@ -1280,9 +1260,8 @@
       }
     }
 
-    // --- Haversine GPS Distance Calculation ---
     function calcDistanceInYards(lat1, lon1, lat2, lon2) {
-      const R = 6371e3; // Earth radius in meters
+      const R = 6371e3;
       const toRad = Math.PI / 180;
       const dLat = (lat2 - lat1) * toRad;
       const dLon = (lon2 - lon1) * toRad;
@@ -1290,14 +1269,12 @@
                 Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      const meters = R * c;
-      return Math.round(meters * 1.09361);
+      return Math.round((R * c) * 1.09361);
     }
 
     function toggleHoleBeginningGps() {
       const btn = document.getElementById('btnInitHoleGps');
       if (holeOriginCoords) {
-        // Second tap clears
         holeOriginCoords = null;
         btn.classList.remove('marked');
         btn.textContent = '📍 Press here to initialize beginning point for distance calc for hole';
@@ -1311,10 +1288,7 @@
 
       btn.textContent = 'Acquiring GPS...';
       navigator.geolocation.getCurrentPosition(pos => {
-        holeOriginCoords = {
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude
-        };
+        holeOriginCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         shotOrigins.tee = holeOriginCoords;
         btn.classList.add('marked');
         btn.textContent = '✓ Beginning Point Initialized (Tap again to clear)';
@@ -1327,7 +1301,6 @@
     function handleGpsClick(shotType) {
       const currentVal = roundData[activeHole - 1][`${shotType}Hit`];
 
-      // Second press clears calculated yardage
       if (currentVal) {
         roundData[activeHole - 1][`${shotType}Hit`] = '';
         saveRoundState();
@@ -1346,10 +1319,10 @@
 
         if (shotType === 'tee') {
           origin = holeOriginCoords || shotOrigins.tee;
-          shotOrigins.shot2 = curCoords; // Current location becomes origin for shot 2
+          shotOrigins.shot2 = curCoords;
         } else if (shotType === 'shot2') {
           origin = shotOrigins.shot2 || holeOriginCoords;
-          shotOrigins.shot3 = curCoords; // Current location becomes origin for shot 3
+          shotOrigins.shot3 = curCoords;
         } else if (shotType === 'shot3') {
           origin = shotOrigins.shot3 || shotOrigins.shot2;
         }
@@ -1368,7 +1341,6 @@
       }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
-    // --- 5-Round Club Yardages Matrix ---
     function openClubYardagesModal() {
       const modal = document.getElementById('clubMatrixModal');
       const table = document.getElementById('clubMatrixTable');
@@ -1385,7 +1357,7 @@
       headerHtml += `</tr>`;
 
       function computeClubAvg(holesArray, clubName) {
-        if (!holesArray) return '--';
+        if (!holesArray || !Array.isArray(holesArray)) return '--';
         const hits = [];
         holesArray.forEach(h => {
           if (h.teeClub === clubName && h.teeHit) hits.push(Number(h.teeHit));
@@ -1418,7 +1390,6 @@
       if (modal) modal.style.display = 'none';
     }
 
-    // --- Round Summary & Differential ---
     function openSummary() {
       const modal = document.getElementById('summaryModal');
       if (modal) {
@@ -1429,19 +1400,21 @@
       let fScore = 0, fPar = 0, bScore = 0, bPar = 0, totPutts = 0;
       let fwHits = 0, fwTotal = 0, girHits = 0;
 
-      roundData.forEach((h, idx) => {
-        const sc = parseInt(h.score, 10) || h.par;
-        const pr = parseInt(h.par, 10) || 4;
-        const pt = parseInt(h.putts, 10) || 0;
+      if (roundData && roundData.length === 18) {
+        roundData.forEach((h, idx) => {
+          const sc = parseInt(h.score, 10) || h.par;
+          const pr = parseInt(h.par, 10) || 4;
+          const pt = parseInt(h.putts, 10) || 0;
 
-        if (idx < 9) { fScore += sc; fPar += pr; }
-        else { bScore += sc; bPar += pr; }
+          if (idx < 9) { fScore += sc; fPar += pr; }
+          else { bScore += sc; bPar += pr; }
 
-        totPutts += pt;
-        if (h.fairway === 'yes') fwHits++;
-        if (h.fairway === 'yes' || h.fairway === 'no') fwTotal++;
-        if (h.gir === 'yes') girHits++;
-      });
+          totPutts += pt;
+          if (h.fairway === 'yes') fwHits++;
+          if (h.fairway === 'yes' || h.fairway === 'no') fwTotal++;
+          if (h.gir === 'yes') girHits++;
+        });
+      }
 
       const tScore = fScore + bScore;
       const tPar = fPar + bPar;
@@ -1469,7 +1442,7 @@
       document.getElementById('sumPutts').textContent = totPutts;
 
       const diffBox = document.getElementById('sumDifferential');
-      if (t.rating && t.slope) {
+      if (t.rating && t.slope && tScore > 0) {
         diffBox.textContent = ((113 / t.slope) * (tScore - t.rating)).toFixed(1);
       } else {
         diffBox.textContent = '--';
@@ -1481,7 +1454,6 @@
       if (modal) modal.style.display = 'none';
     }
 
-    // --- History Management ---
     function getHistory() {
       try {
         const h = localStorage.getItem('golf_scorecard_history_v29');
@@ -1492,6 +1464,7 @@
     }
 
     function saveToHistoryArchive() {
+      if (!roundData || roundData.length !== 18) return;
       const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.carolina_springs;
       const t = c.tees[activeTeeKey] || Object.values(c.tees)[0];
       const totScore = roundData.reduce((acc, h) => acc + (parseInt(h.score, 10) || h.par), 0);
@@ -1510,7 +1483,15 @@
       const list = getHistory();
       list.unshift(historyItem);
       localStorage.setItem('golf_scorecard_history_v29', JSON.stringify(list));
+
+      // Clear active open round upon finishing & saving
+      localStorage.removeItem('golf_scorecard_round_v29');
+      localStorage.removeItem('golf_scorecard_meta_v29');
+      roundData = [];
+
       alert(`Round (${totScore}) saved to history!`);
+      closeSummary();
+      refreshWelcomeAndShow();
     }
 
     function openHistoryModal() {
@@ -1556,17 +1537,17 @@
     }
 
     function clearCurrentRoundStorage() {
-      if (confirm("Clear your current live scorecard back to blank defaults?")) {
-        roundData = buildRoundHoles(activeCourseKey, activeTeeKey);
-        saveRoundState();
+      if (confirm("Delete and close the current open round?")) {
+        localStorage.removeItem('golf_scorecard_round_v29');
+        localStorage.removeItem('golf_scorecard_meta_v29');
+        roundData = [];
         closeHistoryModal();
-        renderNav();
-        loadHole(1);
+        refreshWelcomeAndShow();
       }
     }
 
-    // --- CSV Export ---
     function exportToCSV() {
+      if (!roundData || roundData.length !== 18) return;
       const c = COURSE_DATABASE[activeCourseKey] || COURSE_DATABASE.carolina_springs;
       const t = c.tees[activeTeeKey] || Object.values(c.tees)[0];
 
