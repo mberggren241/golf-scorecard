@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v3.2</title>
+  <title>Golf Scorecard & Stat Tracker v3.3</title>
   <style>
     :root {
       --bg: #07130e;
@@ -141,16 +141,51 @@
       text-shadow: 0 1px 3px rgba(0,0,0,0.4);
     }
 
-    /* Welcome Screen Google-Card Style Course Cards */
-    .course-list {
+    /* State Section Grouping */
+    .state-group {
+      margin-bottom: 18px;
+    }
+    .state-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6, 24, 15, 0.78);
+      border: 1px solid rgba(134, 239, 172, 0.45);
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    }
+    .state-group-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ecfdf5;
+      letter-spacing: 0.4px;
+    }
+    .state-group-count {
+      font-size: 11px;
+      font-weight: 800;
+      color: #042f2e;
+      background: #86efac;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .state-course-stack {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
+
+    /* Welcome Screen Google-Card Style Course Cards */
+    .course-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
     .course-card-wrap {
       position: relative;
     }
-.place-card {
+    .place-card {
       display: flex;
       align-items: stretch;
       background: #f8fafc;
@@ -359,6 +394,7 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      margin-top: 6px;
     }
 
     .load-open-btn {
@@ -905,7 +941,7 @@
     <div class="welcome-container">
       <div class="welcome-header">
         <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-        <div class="welcome-ver">V3.2 · FULL 18-HOLE SCORECARDS + TWO-WAY SYNC</div>
+        <div class="welcome-ver">V3.3 · GROUPED BY STATE + TWO-WAY SYNC</div>
       </div>
 
       <div class="welcome-nav-grid">
@@ -1140,7 +1176,7 @@
       <div class="sync-section">
         <div class="sync-sec-title">1. Add New Golf Course</div>
         <div class="sync-sec-desc">
-          Paste a <b>Course Import Code</b> from Gemini chat (or a full Sync Code) below and tap Import. The course will permanently appear on your Welcome screen with its photo, address, and Maps link.
+          Paste a <b>Course Import Code</b> from Gemini chat (or a full Sync Code) below and tap Import. It will automatically file into the right state section on your Welcome screen.
         </div>
         <textarea id="importCodeInput" class="sync-textarea" placeholder="Paste Course Code or Sync Code here..."></textarea>
         <div class="sync-btn-grid">
@@ -1172,6 +1208,20 @@
   </div>
 
   <script>
+    const STATE_NAMES = {
+      AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
+      CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia",
+      HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa",
+      KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland",
+      MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri",
+      MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
+      NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio",
+      OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina",
+      SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
+      VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+      DC: "District of Columbia"
+    };
+
     const BUILTIN_COURSES = {
       carolina_springs: {
         name: "Carolina Springs Golf Club",
@@ -1255,6 +1305,23 @@
 
     function getAllCourses() {
       return Object.assign({}, BUILTIN_COURSES, customCourses);
+    }
+
+    function extractStateInfo(courseObj) {
+      const text = `${courseObj.address || ''} ${courseObj.location || ''}`;
+      // Match ", SC" or ", UT 84093" or " SC " at end
+      const match = text.match(/(?:,\s*|\s)([A-Z]{2})(?:\s+\d{5})?\s*$/);
+      if (match && STATE_NAMES[match[1]]) {
+        const abbr = match[1];
+        return { code: abbr, label: `${STATE_NAMES[abbr]} (${abbr})` };
+      }
+      // Fallback scan for any 2-letter state abbreviation after a comma
+      const commaMatch = text.match(/,\s*([A-Z]{2})\b/);
+      if (commaMatch && STATE_NAMES[commaMatch[1]]) {
+        const abbr = commaMatch[1];
+        return { code: abbr, label: `${STATE_NAMES[abbr]} (${abbr})` };
+      }
+      return { code: "ZZ_OTHER", label: "Other Locations" };
     }
 
     function loadCustomCourses() {
@@ -1496,27 +1563,69 @@
       container.innerHTML = '';
       const all = getAllCourses();
 
+      // Group courses by State
+      const stateBuckets = {};
       Object.keys(all).forEach(key => {
         if (key === 'standard_72') return;
-        const isCustom = Boolean(customCourses[key]);
-        const wrap = document.createElement('div');
-        wrap.className = 'course-card-wrap';
-        wrap.innerHTML = buildPlaceCardHTML(key, isCustom);
-        wrap.querySelector('.place-card').onclick = () => selectCourse(key);
-
-        if (isCustom) {
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'delete-custom-course-btn';
-          delBtn.textContent = '✕ Remove';
-          delBtn.onclick = (e) => {
-            e.stopPropagation();
-            deleteCustomCourse(key);
-          };
-          wrap.appendChild(delBtn);
+        const c = all[key];
+        const st = extractStateInfo(c);
+        if (!stateBuckets[st.code]) {
+          stateBuckets[st.code] = { label: st.label, items: [] };
         }
+        stateBuckets[st.code].items.push({
+          key: key,
+          course: c,
+          isCustom: Boolean(customCourses[key])
+        });
+      });
 
-        container.appendChild(wrap);
+      // Sort state buckets alphabetically by state label
+      const sortedStateCodes = Object.keys(stateBuckets).sort((a, b) =>
+        stateBuckets[a].label.localeCompare(stateBuckets[b].label)
+      );
+
+      sortedStateCodes.forEach(code => {
+        const bucket = stateBuckets[code];
+        // Sort courses alphabetically within each state
+        bucket.items.sort((a, b) => a.course.name.localeCompare(b.course.name));
+
+        const groupEl = document.createElement('div');
+        groupEl.className = 'state-group';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'state-group-header';
+        headerEl.innerHTML = `
+          <span class="state-group-title">📍 ${bucket.label}</span>
+          <span class="state-group-count">${bucket.items.length} ${bucket.items.length === 1 ? 'Course' : 'Courses'}</span>
+        `;
+        groupEl.appendChild(headerEl);
+
+        const stackEl = document.createElement('div');
+        stackEl.className = 'state-course-stack';
+
+        bucket.items.forEach(item => {
+          const wrap = document.createElement('div');
+          wrap.className = 'course-card-wrap';
+          wrap.innerHTML = buildPlaceCardHTML(item.key, item.isCustom);
+          wrap.querySelector('.place-card').onclick = () => selectCourse(item.key);
+
+          if (item.isCustom) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'delete-custom-course-btn';
+            delBtn.textContent = '✕ Remove';
+            delBtn.onclick = (e) => {
+              e.stopPropagation();
+              deleteCustomCourse(item.key);
+            };
+            wrap.appendChild(delBtn);
+          }
+
+          stackEl.appendChild(wrap);
+        });
+
+        groupEl.appendChild(stackEl);
+        container.appendChild(groupEl);
       });
 
       const genBtn = document.createElement('div');
@@ -2078,7 +2187,7 @@
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
-        version: "3.2",
+        version: "3.3",
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         roundHistory: hist,
