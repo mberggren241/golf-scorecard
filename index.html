@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v3.1</title>
+  <title>Golf Scorecard & Stat Tracker v3.2</title>
   <style>
     :root {
       --bg: #07130e;
@@ -141,7 +141,7 @@
       text-shadow: 0 1px 3px rgba(0,0,0,0.4);
     }
 
-    /* New Google-Card Style Course Cards (Photo Left + Address/Link Right) */
+    /* Welcome Screen Google-Card Style Course Cards */
     .course-list {
       display: flex;
       flex-direction: column;
@@ -271,11 +271,11 @@
       z-index: 5;
     }
 
-    /* Full Scorecard Table (Kept Intact for Screen 2 / Tee Selection!) */
+    /* Full 18-Hole Scorecard Sheet on Tee Selection Screen */
     .scorecard-sheet {
       background: #ffffff;
       color: #111827;
-      border-radius: 10px;
+      border-radius: 8px;
       overflow: hidden;
       box-shadow: 0 5px 15px rgba(0,0,0,0.4);
       border: 2px solid #e5e7eb;
@@ -287,37 +287,59 @@
       border-bottom: 1px solid #cbd5e1;
     }
     .cc-title {
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 900;
       letter-spacing: 0.4px;
       text-transform: uppercase;
-      color: #0f172a;
+      color: #14532d;
     }
     .cc-sub {
       font-size: 10.5px;
       font-weight: 700;
       color: #475569;
-      margin-top: 1px;
+      margin-top: 2px;
     }
-    .mini-table {
+    .table-scroll-wrap {
       width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .full-scorecard-table {
+      width: 100%;
+      min-width: 580px;
       border-collapse: collapse;
-      font-size: 9px;
+      font-size: 9.5px;
       text-align: center;
-      table-layout: fixed;
     }
-    .mini-table th, .mini-table td {
+    .full-scorecard-table th, .full-scorecard-table td {
       border: 1px solid #cbd5e1;
-      padding: 2.5px 1px;
+      padding: 3px 2px;
       font-weight: 700;
-      overflow: hidden;
+      white-space: nowrap;
     }
-    .mini-table th {
-      background: #1e293b;
-      color: #fff;
+    .full-scorecard-table th {
+      background: #143626;
+      color: #ffffff;
     }
-    .row-par { background: #f1f5f9; color: #0f172a; }
-    .row-hcp { background: #ffffff; color: #475569; }
+    .full-scorecard-table td.tee-name-col,
+    .full-scorecard-table th.tee-name-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      padding-left: 5px;
+      padding-right: 5px;
+      text-align: center;
+      font-weight: 800;
+    }
+    .col-summary-cell {
+      font-weight: 900 !important;
+      border-left: 1.5px solid #94a3b8 !important;
+      border-right: 1.5px solid #94a3b8 !important;
+    }
+    .row-par { background: #fef9c3; color: #0f172a; }
+    .row-par td.tee-name-col { background: #fef08a; color: #0f172a; }
+    .row-hcp { background: #f8fafc; color: #334155; }
+    .row-hcp td.tee-name-col { background: #e2e8f0; color: #0f172a; }
     .tee-black { background: #18181b; color: #ffffff; }
     .tee-blue { background: #1d4ed8; color: #ffffff; }
     .tee-white { background: #ffffff; color: #111827; }
@@ -357,10 +379,10 @@
     /* ================= 2. TEE SELECTION SCREEN ================= */
     #teeScreen {
       background: linear-gradient(180deg, #2d5a22 0%, #1d3c16 100%);
-      padding: 18px 14px 40px 14px;
+      padding: 18px 12px 40px 12px;
     }
     .tee-container {
-      max-width: 640px;
+      max-width: 720px;
       margin: 0 auto;
     }
     .tee-select-heading {
@@ -883,7 +905,7 @@
     <div class="welcome-container">
       <div class="welcome-header">
         <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-        <div class="welcome-ver">V3.1 · COURSE CARDS + TWO-WAY SYNC</div>
+        <div class="welcome-ver">V3.2 · FULL 18-HOLE SCORECARDS + TWO-WAY SYNC</div>
       </div>
 
       <div class="welcome-nav-grid">
@@ -906,7 +928,7 @@
     </div>
   </div>
 
-  <!-- ================= 2. TEE SELECTION SCREEN (SCORECARD INTACT) ================= -->
+  <!-- ================= 2. TEE SELECTION SCREEN (FULL 18-HOLE SCORECARD) ================= -->
   <div id="teeScreen" class="screen">
     <div class="tee-container">
       <div id="selectedCoursePreview"></div>
@@ -1325,7 +1347,7 @@
       return "tee-white";
     }
 
-    /* New Welcome Card Builder: Photo Left + Address & Maps Link Right */
+    /* Welcome Card Builder: Photo Left + Address & Maps Link Right */
     function buildPlaceCardHTML(courseKey, isCustom) {
       const all = getAllCourses();
       const c = all[courseKey];
@@ -1363,33 +1385,65 @@
       `;
     }
 
-    /* Full Scorecard Sheet Builder (Kept Intact for Tee Selection Screen!) */
+    /* Full 18-Hole Scorecard Sheet Builder (1-9 OUT | 10-18 IN | TOT) */
     function buildMiniScorecardHTML(courseKey, isCustom) {
       const all = getAllCourses();
       const c = all[courseKey];
       if (!c) return '';
 
-      let hCells = '', pCells = '', hcpCells = '';
-      let outPar = 0;
+      let frontHead = '', backHead = '';
+      let frontParCells = '', backParCells = '';
+      let frontHcpCells = '', backHcpCells = '';
+      let outPar = 0, inPar = 0;
+
       for (let i = 0; i < 9; i++) {
-        hCells += `<th>${i + 1}</th>`;
-        pCells += `<td>${c.pars[i]}</td>`;
-        hcpCells += `<td>${c.hcp ? c.hcp[i] : '-'}</td>`;
-        outPar += Number(c.pars[i] || 4);
+        const p = Number(c.pars[i] || 4);
+        frontHead += `<th>${i + 1}</th>`;
+        frontParCells += `<td>${p}</td>`;
+        frontHcpCells += `<td>${c.hcp ? c.hcp[i] : '-'}</td>`;
+        outPar += p;
       }
+      for (let i = 9; i < 18; i++) {
+        const p = Number(c.pars[i] || 4);
+        backHead += `<th>${i + 1}</th>`;
+        backParCells += `<td>${p}</td>`;
+        backHcpCells += `<td>${c.hcp ? c.hcp[i] : '-'}</td>`;
+        inPar += p;
+      }
+      const totPar = outPar + inPar;
 
       let teeRows = '';
       Object.entries(c.tees).forEach(([tKey, t]) => {
-        let cells = '';
-        let outYds = 0;
+        let frontCells = '', backCells = '';
+        let outYds = 0, inYds = 0;
         for (let i = 0; i < 9; i++) {
           const y = Number(t.yards[i] || 0);
-          cells += `<td>${y}</td>`;
+          frontCells += `<td>${y}</td>`;
           outYds += y;
         }
+        for (let i = 9; i < 18; i++) {
+          const y = Number(t.yards[i] || 0);
+          backCells += `<td>${y}</td>`;
+          inYds += y;
+        }
+        const totYds = outYds + inYds;
         const cls = getTeeRowClass(tKey, t.name);
-        const shortName = t.name.replace(" Tees", "").replace(" (Men's)", "");
-        teeRows += `<tr class="${cls}"><td>${shortName}</td>${cells}<td>${outYds}</td></tr>`;
+        const shortName = t.name
+          .replace(" Tees", "")
+          .replace(" (Men's)", "")
+          .replace("Championship", "CHAMP")
+          .toUpperCase();
+
+        teeRows += `
+          <tr class="${cls}">
+            <td class="tee-name-col">${shortName}</td>
+            ${frontCells}
+            <td class="col-summary-cell">${outYds}</td>
+            ${backCells}
+            <td class="col-summary-cell">${inYds}</td>
+            <td class="col-summary-cell">${totYds}</td>
+          </tr>
+        `;
       });
 
       const customTag = isCustom ? `<span class="cc-custom-badge">CUSTOM</span>` : '';
@@ -1398,18 +1452,41 @@
         <div class="scorecard-sheet">
           <div class="cc-header">
             <div class="cc-title">${c.name}${customTag}</div>
-            <div class="cc-sub">${c.address || c.location || ''}</div>
+            <div class="cc-sub">${c.address || c.location || ''} · Par ${totPar}</div>
           </div>
-          <table class="mini-table">
-            <thead>
-              <tr><th style="width:46px;">HOLE</th>${hCells}<th style="width:34px;">OUT</th></tr>
-            </thead>
-            <tbody>
-              ${teeRows}
-              <tr class="row-par"><td>PAR</td>${pCells}<td>${outPar}</td></tr>
-              <tr class="row-hcp"><td>HCP</td>${hcpCells}<td>-</td></tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-wrap">
+            <table class="full-scorecard-table">
+              <thead>
+                <tr>
+                  <th class="tee-name-col">HOLE</th>
+                  ${frontHead}
+                  <th class="col-summary-cell">OUT</th>
+                  ${backHead}
+                  <th class="col-summary-cell">IN</th>
+                  <th class="col-summary-cell">TOT</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${teeRows}
+                <tr class="row-hcp">
+                  <td class="tee-name-col">HCP</td>
+                  ${frontHcpCells}
+                  <td class="col-summary-cell"></td>
+                  ${backHcpCells}
+                  <td class="col-summary-cell"></td>
+                  <td class="col-summary-cell"></td>
+                </tr>
+                <tr class="row-par">
+                  <td class="tee-name-col">PAR</td>
+                  ${frontParCells}
+                  <td class="col-summary-cell">${outPar}</td>
+                  ${backParCells}
+                  <td class="col-summary-cell">${inPar}</td>
+                  <td class="col-summary-cell">${totPar}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
     }
@@ -2001,7 +2078,7 @@
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
-        version: "3.1",
+        version: "3.2",
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         roundHistory: hist,
