@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v3.0</title>
+  <title>Golf Scorecard & Stat Tracker v3.1</title>
   <style>
     :root {
       --bg: #07130e;
@@ -141,46 +141,109 @@
       text-shadow: 0 1px 3px rgba(0,0,0,0.4);
     }
 
-    /* Course Cards */
+    /* New Google-Card Style Course Cards (Photo Left + Address/Link Right) */
     .course-list {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .course-card-wrap {
       position: relative;
     }
-    .course-card {
-      background: #ffffff;
-      color: #111827;
-      border-radius: 10px;
+    .place-card {
+      display: flex;
+      align-items: stretch;
+      background: #f8fafc;
+      color: #1f2937;
+      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-      border: 2px solid #e5e7eb;
+      min-height: 112px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.38);
+      border: 1.5px solid rgba(255,255,255,0.45);
       cursor: pointer;
       transition: transform 0.12s ease;
     }
-    .course-card:active {
+    .place-card:active {
       transform: scale(0.985);
     }
-    .cc-header {
-      background: #f8fafc;
-      padding: 8px 10px 6px 10px;
+    .place-photo-box {
+      width: 41%;
+      min-width: 132px;
+      max-width: 185px;
+      position: relative;
+      background: linear-gradient(135deg, #14532d 0%, #15803d 55%, #0284c7 100%);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .place-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .place-photo-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ecfdf5;
+      padding: 8px;
       text-align: center;
-      border-bottom: 1px solid #cbd5e1;
+      background: radial-gradient(circle at 30% 25%, #22c55e 0%, #15803d 48%, #064e3b 100%);
     }
-    .cc-title {
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      color: #0f172a;
+    .place-photo-fallback .golf-icon {
+      font-size: 28px;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
     }
-    .cc-sub {
+    .place-photo-fallback .golf-par-tag {
       font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: rgba(0,0,0,0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .place-info-box {
+      flex: 1;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+    .place-title {
+      font-size: 16px;
       font-weight: 700;
-      color: #475569;
-      margin-top: 1px;
+      color: #111827;
+      line-height: 1.25;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .place-address {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #6b7280;
+      line-height: 1.35;
+      margin-bottom: 5px;
+    }
+    .place-map-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #0d9488;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+    }
+    .place-map-link:hover {
+      text-decoration: underline;
     }
     .cc-custom-badge {
       display: inline-block;
@@ -196,16 +259,45 @@
     .delete-custom-course-btn {
       position: absolute;
       top: 6px;
-      right: 6px;
-      background: #dc2626;
+      left: 6px;
+      background: rgba(220, 38, 38, 0.92);
       color: #fff;
-      border: none;
+      border: 1px solid rgba(255,255,255,0.6);
       border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 11px;
+      padding: 3px 7px;
+      font-size: 10px;
       font-weight: 800;
       cursor: pointer;
       z-index: 5;
+    }
+
+    /* Full Scorecard Table (Kept Intact for Screen 2 / Tee Selection!) */
+    .scorecard-sheet {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+      border: 2px solid #e5e7eb;
+    }
+    .cc-header {
+      background: #f8fafc;
+      padding: 8px 10px 6px 10px;
+      text-align: center;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .cc-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+    .cc-sub {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 1px;
     }
     .mini-table {
       width: 100%;
@@ -791,7 +883,7 @@
     <div class="welcome-container">
       <div class="welcome-header">
         <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-        <div class="welcome-ver">V3.0 · COURSES + ROUND HISTORY SYNC</div>
+        <div class="welcome-ver">V3.1 · COURSE CARDS + TWO-WAY SYNC</div>
       </div>
 
       <div class="welcome-nav-grid">
@@ -814,7 +906,7 @@
     </div>
   </div>
 
-  <!-- ================= 2. TEE SELECTION SCREEN ================= -->
+  <!-- ================= 2. TEE SELECTION SCREEN (SCORECARD INTACT) ================= -->
   <div id="teeScreen" class="screen">
     <div class="tee-container">
       <div id="selectedCoursePreview"></div>
@@ -1026,7 +1118,7 @@
       <div class="sync-section">
         <div class="sync-sec-title">1. Add New Golf Course</div>
         <div class="sync-sec-desc">
-          Paste a <b>Course Import Code</b> from Gemini chat (or a full Sync Code) below and tap Import. The course will permanently appear on your Welcome screen with its scorecard preview.
+          Paste a <b>Course Import Code</b> from Gemini chat (or a full Sync Code) below and tap Import. The course will permanently appear on your Welcome screen with its photo, address, and Maps link.
         </div>
         <textarea id="importCodeInput" class="sync-textarea" placeholder="Paste Course Code or Sync Code here..."></textarea>
         <div class="sync-btn-grid">
@@ -1059,9 +1151,28 @@
 
   <script>
     const BUILTIN_COURSES = {
+      carolina_springs: {
+        name: "Carolina Springs Golf Club",
+        location: "Fountain Inn, SC",
+        address: "1680 Scuffletown Rd, Fountain Inn, SC 29644",
+        mapUrl: "https://maps.google.com/?q=1680+Scuffletown+Rd,+Fountain+Inn,+SC+29644",
+        photo: "https://images.unsplash.com/photo-1587174486073-ae5e5cff23aa?auto=format&fit=crop&w=500&q=80",
+        tees: {
+          blue: { name: "Blue Tees", rating: 72.7, slope: 131, yards: [387, 490, 424, 382, 172, 390, 417, 212, 505, 508, 371, 447, 200, 370, 432, 392, 199, 505] },
+          white: { name: "White Tees", rating: 70.8, slope: 125, yards: [368, 465, 395, 360, 154, 377, 390, 193, 472, 488, 344, 420, 178, 357, 412, 375, 184, 472] },
+          green: { name: "Green Tees", rating: 68.7, slope: 122, yards: [346, 429, 368, 337, 143, 360, 362, 166, 441, 444, 338, 395, 152, 339, 388, 358, 162, 448] },
+          gold: { name: "Gold Tees", rating: 70.4, slope: 125, yards: [315, 406, 292, 287, 87, 332, 339, 110, 428, 398, 314, 273, 126, 330, 319, 343, 144, 356] },
+          red: { name: "Red Tees", rating: 66.0, slope: 115, yards: [248, 338, 284, 280, 83, 233, 290, 104, 341, 370, 241, 254, 78, 248, 275, 282, 137, 322] }
+        },
+        pars: [4, 5, 4, 4, 3, 4, 4, 3, 5, 5, 4, 4, 3, 4, 4, 4, 3, 5],
+        hcp:  [12, 18, 2, 4, 14, 6, 8, 10, 16, 11, 17, 1, 7, 13, 3, 5, 15, 9]
+      },
       willow_creek_ut: {
         name: "Willow Creek Country Club",
         location: "Sandy, UT",
+        address: "8505 Willow Creek Dr, Sandy, UT 84093",
+        mapUrl: "https://maps.google.com/?q=8505+Willow+Creek+Dr,+Sandy,+UT+84093",
+        photo: "https://images.unsplash.com/photo-1535131749006-b7f58c99034b?auto=format&fit=crop&w=500&q=80",
         tees: {
           black: { name: "Black Tees", rating: 73.5, slope: 142, yards: [547, 206, 554, 468, 184, 437, 207, 426, 398, 582, 222, 572, 383, 384, 166, 387, 574, 349] },
           black_blue: { name: "Black / Blue Combo", rating: 72.4, slope: 139, yards: [514, 194, 554, 446, 184, 437, 207, 367, 398, 582, 176, 531, 368, 384, 166, 387, 549, 349] },
@@ -1074,22 +1185,12 @@
         pars: [5, 3, 5, 4, 3, 4, 3, 4, 4, 5, 3, 5, 4, 4, 3, 4, 5, 4],
         hcp:  [17, 5, 15, 1, 13, 7, 11, 3, 9, 14, 4, 12, 2, 8, 16, 6, 10, 18]
       },
-      carolina_springs: {
-        name: "Carolina Springs Golf Club",
-        location: "Fountain Inn, SC",
-        tees: {
-          blue: { name: "Blue Tees", rating: 72.7, slope: 131, yards: [387, 490, 424, 382, 172, 390, 417, 212, 505, 508, 371, 447, 200, 370, 432, 392, 199, 505] },
-          white: { name: "White Tees", rating: 70.8, slope: 125, yards: [368, 465, 395, 360, 154, 377, 390, 193, 472, 488, 344, 420, 178, 357, 412, 375, 184, 472] },
-          green: { name: "Green Tees", rating: 68.7, slope: 122, yards: [346, 429, 368, 337, 143, 360, 362, 166, 441, 444, 338, 395, 152, 339, 388, 358, 162, 448] },
-          gold: { name: "Gold Tees", rating: 70.4, slope: 125, yards: [315, 406, 292, 287, 87, 332, 339, 110, 428, 398, 314, 273, 126, 330, 319, 343, 144, 356] },
-          red: { name: "Red Tees", rating: 66.0, slope: 115, yards: [248, 338, 284, 280, 83, 233, 290, 104, 341, 370, 241, 254, 78, 248, 275, 282, 137, 322] }
-        },
-        pars: [4, 5, 4, 4, 3, 4, 4, 3, 5, 5, 4, 4, 3, 4, 4, 4, 3, 5],
-        hcp:  [12, 18, 2, 4, 14, 6, 8, 10, 16, 11, 17, 1, 7, 13, 3, 5, 15, 9]
-      },
       willow_creek: {
         name: "Willow Creek Golf Club",
         location: "Greer, SC",
+        address: "205 Sandy Run, Greer, SC 29651",
+        mapUrl: "https://maps.google.com/?q=205+Sandy+Run,+Greer,+SC+29651",
+        photo: "https://images.unsplash.com/photo-1592919505780-303950717480?auto=format&fit=crop&w=500&q=80",
         tees: {
           gold: { name: "Gold Tees", rating: 71.8, slope: 140, yards: [541, 409, 174, 348, 510, 394, 175, 367, 377, 387, 343, 175, 388, 374, 568, 185, 383, 500] },
           blue: { name: "Blue Tees", rating: 69.7, slope: 134, yards: [510, 381, 153, 313, 483, 363, 142, 335, 344, 358, 312, 153, 360, 345, 530, 161, 354, 473] },
@@ -1103,6 +1204,9 @@
       standard_72: {
         name: "Generic Par 72",
         location: "Standard",
+        address: "Standard Par 72 Layout",
+        mapUrl: "",
+        photo: "",
         tees: {
           white: { name: "White Tees", rating: 70.0, slope: 120, yards: [380, 405, 165, 370, 515, 390, 180, 410, 525, 385, 395, 155, 415, 530, 360, 420, 175, 540] }
         },
@@ -1221,6 +1325,45 @@
       return "tee-white";
     }
 
+    /* New Welcome Card Builder: Photo Left + Address & Maps Link Right */
+    function buildPlaceCardHTML(courseKey, isCustom) {
+      const all = getAllCourses();
+      const c = all[courseKey];
+      if (!c) return '';
+
+      const totPar = c.pars.reduce((a, b) => a + Number(b || 4), 0);
+      const displayAddress = c.address || c.location || "Golf Course";
+      const mapHref = c.mapUrl || ("https://maps.google.com/?q=" + encodeURIComponent(c.name + " " + displayAddress));
+      const customTag = isCustom ? `<span class="cc-custom-badge">CUSTOM</span>` : '';
+
+      const photoBlock = c.photo
+        ? `<img src="${c.photo}" alt="${c.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+           <div class="place-photo-fallback" style="display:none;">
+             <div class="golf-icon">⛳</div>
+             <div class="golf-par-tag">PAR ${totPar}</div>
+           </div>`
+        : `<div class="place-photo-fallback">
+             <div class="golf-icon">⛳</div>
+             <div class="golf-par-tag">PAR ${totPar}</div>
+           </div>`;
+
+      return `
+        <div class="place-card">
+          <div class="place-photo-box">
+            ${photoBlock}
+          </div>
+          <div class="place-info-box">
+            <div class="place-title">${c.name}${customTag}</div>
+            <div class="place-address">${displayAddress}</div>
+            <a class="place-map-link" href="${mapHref}" target="_blank" rel="noopener" onclick="event.stopPropagation();">
+              maps.app.goo.gl
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Full Scorecard Sheet Builder (Kept Intact for Tee Selection Screen!) */
     function buildMiniScorecardHTML(courseKey, isCustom) {
       const all = getAllCourses();
       const c = all[courseKey];
@@ -1252,10 +1395,10 @@
       const customTag = isCustom ? `<span class="cc-custom-badge">CUSTOM</span>` : '';
 
       return `
-        <div class="course-card">
+        <div class="scorecard-sheet">
           <div class="cc-header">
             <div class="cc-title">${c.name}${customTag}</div>
-            <div class="cc-sub">${c.location || ''}</div>
+            <div class="cc-sub">${c.address || c.location || ''}</div>
           </div>
           <table class="mini-table">
             <thead>
@@ -1281,8 +1424,8 @@
         const isCustom = Boolean(customCourses[key]);
         const wrap = document.createElement('div');
         wrap.className = 'course-card-wrap';
-        wrap.innerHTML = buildMiniScorecardHTML(key, isCustom);
-        wrap.querySelector('.course-card').onclick = () => selectCourse(key);
+        wrap.innerHTML = buildPlaceCardHTML(key, isCustom);
+        wrap.querySelector('.place-card').onclick = () => selectCourse(key);
 
         if (isCustom) {
           const delBtn = document.createElement('button');
@@ -1858,7 +2001,7 @@
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
-        version: "3.0",
+        version: "3.1",
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         roundHistory: hist,
@@ -1946,6 +2089,9 @@
         data: {
           name: obj.name,
           location: obj.location || "",
+          address: obj.address || obj.location || "",
+          mapUrl: obj.mapUrl || "",
+          photo: obj.photo || "",
           tees: obj.tees,
           pars: obj.pars.map(Number),
           hcp: Array.isArray(obj.hcp) && obj.hcp.length === 18
