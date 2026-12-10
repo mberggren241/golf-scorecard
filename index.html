@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v3.3</title>
+  <title>Golf Scorecard & Stat Tracker v3.4</title>
   <style>
     :root {
       --bg: #07130e;
@@ -297,13 +297,32 @@
       left: 6px;
       background: rgba(220, 38, 38, 0.92);
       color: #fff;
-      border: 1px solid rgba(255,255,255,0.6);
+      border: 1px solid rgba(255,255,255,0.65);
       border-radius: 6px;
       padding: 3px 7px;
       font-size: 10px;
       font-weight: 800;
       cursor: pointer;
       z-index: 5;
+      touch-action: manipulation;
+    }
+    .change-photo-btn {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f0fdf4;
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      z-index: 5;
+      touch-action: manipulation;
+    }
+    .change-photo-btn:active {
+      background: #0284c7;
     }
 
     /* Full 18-Hole Scorecard Sheet on Tee Selection Screen */
@@ -941,7 +960,7 @@
     <div class="welcome-container">
       <div class="welcome-header">
         <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-        <div class="welcome-ver">V3.3 · GROUPED BY STATE + TWO-WAY SYNC</div>
+        <div class="welcome-ver">V3.4 · IN-APP PHOTO PICKER + STATE GROUPS</div>
       </div>
 
       <div class="welcome-nav-grid">
@@ -962,6 +981,9 @@
         ▶ Load Open Round
       </button>
     </div>
+
+    <!-- Hidden File Input for Course Card Photo Picker -->
+    <input type="file" id="coursePhotoFileInput" accept="image/*" style="display:none;" onchange="handleCoursePhotoPicked(event)">
   </div>
 
   <!-- ================= 2. TEE SELECTION SCREEN (FULL 18-HOLE SCORECARD) ================= -->
@@ -1189,9 +1211,9 @@
 
       <!-- 2. Export to Move Between Phone & Computer -->
       <div class="sync-section">
-        <div class="sync-sec-title">2. Export Courses, Rounds &amp; Club Yardages</div>
+        <div class="sync-sec-title">2. Export Courses, Photos, Rounds &amp; Yardages</div>
         <div class="sync-sec-desc">
-          Transfers <b>all custom courses, your saved round history, and your 5-round club yardages</b> between your iPhone and computer.
+          Transfers <b>all custom courses, custom placard photos, your saved round history, and your 5-round club yardages</b> between your iPhone and computer.
         </div>
         <div class="sync-btn-grid">
           <button type="button" class="sync-btn sync-btn-amber" onclick="exportFullSyncFile()">💾 Export .JSON File</button>
@@ -1296,26 +1318,36 @@
     const STORAGE_ACTIVE = "golf_scorecard_active_v30";
     const STORAGE_HISTORY = "golf_scorecard_history_master";
     const STORAGE_CUSTOM_COURSES = "golf_scorecard_custom_courses_v1";
+    const STORAGE_COURSE_PHOTOS = "golf_scorecard_custom_photos_v1";
 
     let customCourses = {};
+    let customPhotoOverrides = {};
+    let photoTargetCourseKey = null;
     let activeRound = null;
     let selectedCourseKey = null;
     let selectedTeeKey = null;
     let activeHole = 1;
 
     function getAllCourses() {
-      return Object.assign({}, BUILTIN_COURSES, customCourses);
+      const merged = {};
+      Object.entries(BUILTIN_COURSES).forEach(([k, c]) => {
+        merged[k] = Object.assign({}, c);
+        if (customPhotoOverrides[k]) merged[k].photo = customPhotoOverrides[k];
+      });
+      Object.entries(customCourses).forEach(([k, c]) => {
+        merged[k] = Object.assign({}, c);
+        if (customPhotoOverrides[k]) merged[k].photo = customPhotoOverrides[k];
+      });
+      return merged;
     }
 
     function extractStateInfo(courseObj) {
       const text = `${courseObj.address || ''} ${courseObj.location || ''}`;
-      // Match ", SC" or ", UT 84093" or " SC " at end
       const match = text.match(/(?:,\s*|\s)([A-Z]{2})(?:\s+\d{5})?\s*$/);
       if (match && STATE_NAMES[match[1]]) {
         const abbr = match[1];
         return { code: abbr, label: `${STATE_NAMES[abbr]} (${abbr})` };
       }
-      // Fallback scan for any 2-letter state abbreviation after a comma
       const commaMatch = text.match(/,\s*([A-Z]{2})\b/);
       if (commaMatch && STATE_NAMES[commaMatch[1]]) {
         const abbr = commaMatch[1];
@@ -1334,12 +1366,70 @@
           }
         }
       } catch (e) {}
+
+      try {
+        const rawPhotos = localStorage.getItem(STORAGE_COURSE_PHOTOS);
+        if (rawPhotos) {
+          const parsedPhotos = JSON.parse(rawPhotos);
+          if (parsedPhotos && typeof parsedPhotos === 'object') {
+            customPhotoOverrides = parsedPhotos;
+          }
+        }
+      } catch (e) {}
     }
 
     function saveCustomCourses() {
       try {
         localStorage.setItem(STORAGE_CUSTOM_COURSES, JSON.stringify(customCourses));
       } catch (e) {}
+    }
+
+    function saveCustomPhotoOverrides() {
+      try {
+        localStorage.setItem(STORAGE_COURSE_PHOTOS, JSON.stringify(customPhotoOverrides));
+      } catch (e) {
+        alert("Storage space limit reached. Try removing an unused course first.");
+      }
+    }
+
+    /* ================= IN-APP SCREENSHOT / PHOTO PICKER ================= */
+    function triggerCoursePhotoPicker(courseKey) {
+      photoTargetCourseKey = courseKey;
+      const input = document.getElementById('coursePhotoFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handleCoursePhotoPicked(event) {
+      const file = event.target.files[0];
+      if (!file || !photoTargetCourseKey) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // Resize and compress to keep localStorage fast and compact (~30KB)
+          const maxW = 380;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          customPhotoOverrides[photoTargetCourseKey] = compressedDataUrl;
+
+          if (customCourses[photoTargetCourseKey]) {
+            customCourses[photoTargetCourseKey].photo = compressedDataUrl;
+            saveCustomCourses();
+          }
+          saveCustomPhotoOverrides();
+          renderWelcomeCourses();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     function migrateLegacyStorage() {
@@ -1563,7 +1653,6 @@
       container.innerHTML = '';
       const all = getAllCourses();
 
-      // Group courses by State
       const stateBuckets = {};
       Object.keys(all).forEach(key => {
         if (key === 'standard_72') return;
@@ -1579,14 +1668,12 @@
         });
       });
 
-      // Sort state buckets alphabetically by state label
       const sortedStateCodes = Object.keys(stateBuckets).sort((a, b) =>
         stateBuckets[a].label.localeCompare(stateBuckets[b].label)
       );
 
       sortedStateCodes.forEach(code => {
         const bucket = stateBuckets[code];
-        // Sort courses alphabetically within each state
         bucket.items.sort((a, b) => a.course.name.localeCompare(b.course.name));
 
         const groupEl = document.createElement('div');
@@ -1608,6 +1695,17 @@
           wrap.className = 'course-card-wrap';
           wrap.innerHTML = buildPlaceCardHTML(item.key, item.isCustom);
           wrap.querySelector('.place-card').onclick = () => selectCourse(item.key);
+
+          // In-app Photo Picker Button (Available on every course card)
+          const photoBtn = document.createElement('button');
+          photoBtn.type = 'button';
+          photoBtn.className = 'change-photo-btn';
+          photoBtn.textContent = '📷 Photo';
+          photoBtn.onclick = (e) => {
+            e.stopPropagation();
+            triggerCoursePhotoPicker(item.key);
+          };
+          wrap.appendChild(photoBtn);
 
           if (item.isCustom) {
             const delBtn = document.createElement('button');
@@ -1640,7 +1738,9 @@
       if (!c) return;
       if (confirm(`Remove "${c.name}" from your saved courses?`)) {
         delete customCourses[key];
+        delete customPhotoOverrides[key];
         saveCustomCourses();
+        saveCustomPhotoOverrides();
         renderWelcomeCourses();
       }
     }
@@ -2187,9 +2287,10 @@
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
-        version: "3.3",
+        version: "3.4",
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
+        customPhotoOverrides: customPhotoOverrides,
         roundHistory: hist,
         activeRound: activeRound
       };
@@ -2299,7 +2400,7 @@
         let activeRestored = false;
 
         // Case A: Full Sync Bundle
-        if (parsed.customCourses || parsed.roundHistory || parsed.activeRound) {
+        if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides) {
           if (parsed.customCourses && typeof parsed.customCourses === 'object') {
             Object.entries(parsed.customCourses).forEach(([k, cObj]) => {
               const norm = normalizeSingleCourse(Object.assign({ key: k }, cObj));
@@ -2309,6 +2410,11 @@
               }
             });
             saveCustomCourses();
+          }
+
+          if (parsed.customPhotoOverrides && typeof parsed.customPhotoOverrides === 'object') {
+            Object.assign(customPhotoOverrides, parsed.customPhotoOverrides);
+            saveCustomPhotoOverrides();
           }
 
           if (Array.isArray(parsed.roundHistory)) {
