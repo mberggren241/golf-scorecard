@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v3.5</title>
+  <title>Golf Scorecard & Stat Tracker v3.6</title>
   <style>
     :root {
       --bg: #07130e;
@@ -16,6 +16,8 @@
       --blue-border: #38bdf8;
       --amber-btn: #d97706;
       --amber-border: #fbbf24;
+      --purple-btn: #7c3aed;
+      --purple-border: #c4b5fd;
       --text: #f0fdf4;
       --text-muted: #86efac;
       --text-dim: #9ca3af;
@@ -77,12 +79,17 @@
       letter-spacing: 0.5px;
     }
 
-    /* Top 3 Action Buttons */
+    /* Top 4 Action Buttons (2x2 on narrow phones, 4-across on wider screens) */
     .welcome-nav-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 10px;
+    }
+    @media (min-width: 520px) {
+      .welcome-nav-grid {
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+      }
     }
     .w-nav-btn {
       padding: 11px 6px;
@@ -110,6 +117,10 @@
     .w-btn-green {
       background: linear-gradient(180deg, #10b981 0%, #047857 100%);
       border-color: #6ee7b7;
+    }
+    .w-btn-purple {
+      background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%);
+      border-color: #ddd6fe;
     }
 
     /* Manage Courses & Sync Bar */
@@ -792,6 +803,164 @@
       border-color: var(--accent);
     }
 
+    /* ================= 4. PRACTICE GUIDES SCREEN ================= */
+    #guidesScreen {
+      background: var(--bg);
+      padding: 14px 12px 44px 12px;
+    }
+    .guides-container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .guides-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .guides-page-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #c4b5fd;
+    }
+    .guide-selector-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .guide-select-dropdown {
+      flex: 1;
+      background: #0f231b;
+      border: 1.5px solid #8b5cf6;
+      color: #fff;
+      padding: 11px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      outline: none;
+    }
+    .guide-add-btn {
+      background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%);
+      border: 1.5px solid #ddd6fe;
+      color: #fff;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .guide-card-shell {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .guide-header-block {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .guide-main-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #34d399;
+      line-height: 1.25;
+    }
+    .guide-sub-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .guide-table th {
+      background: #07150f;
+      color: #86efac;
+      padding: 8px 6px;
+      border: 1px solid var(--card-border);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .guide-table th:first-child {
+      text-align: left;
+      padding-left: 8px;
+    }
+    .guide-table td {
+      padding: 8px 6px;
+      border: 1px solid var(--card-border);
+      text-align: center;
+      font-weight: 700;
+    }
+    .guide-table td:first-child {
+      text-align: left;
+      padding-left: 8px;
+      font-weight: 800;
+      color: #f0fdf4;
+    }
+    .guide-table td.carry-cell {
+      color: #34d399;
+      font-weight: 900;
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .guide-table td.smash-cell {
+      color: #38bdf8;
+      font-weight: 800;
+    }
+    .guide-note-item {
+      background: #07150f;
+      border: 1px solid var(--card-border);
+      border-radius: 9px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .guide-note-summary {
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ecfdf5;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      list-style: none;
+    }
+    .guide-note-summary::-webkit-details-marker {
+      display: none;
+    }
+    .guide-note-body {
+      padding: 0 12px 11px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      border-top: 1px solid rgba(27, 61, 48, 0.6);
+      padding-top: 8px;
+    }
+    .guide-callout-box {
+      background: rgba(217, 119, 6, 0.16);
+      border: 1px solid #f59e0b;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fef3c7;
+      margin-top: 10px;
+    }
+
     /* ================= MODALS ================= */
     .overlay-modal {
       position: fixed;
@@ -960,17 +1129,18 @@
     <div class="welcome-container">
       <div class="welcome-header">
         <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-        <div class="welcome-ver">V3.5 · 15-CLUB BAG + PHOTO PICKER + STATE GROUPS</div>
+        <div class="welcome-ver">V3.6 · 15-CLUB BAG + PRACTICE GUIDES + PHOTO PICKER</div>
       </div>
 
       <div class="welcome-nav-grid">
         <button type="button" class="w-nav-btn w-btn-blue" onclick="openClubMatrix()">🎯 Club Yardages</button>
         <button type="button" class="w-nav-btn w-btn-amber" onclick="openRoundsModal()">📂 Rounds</button>
         <button type="button" class="w-nav-btn w-btn-green" onclick="openSummary()">📊 Summary</button>
+        <button type="button" class="w-nav-btn w-btn-purple" onclick="openGuidesScreen()">📚 Practice Guides</button>
       </div>
 
       <button type="button" class="sync-launch-btn" onclick="openSyncModal()">
-        🔄 Manage Courses &amp; Sync Devices
+        🔄 Manage Courses, Guides &amp; Sync Devices
       </button>
 
       <div class="section-heading">Select Course to Play</div>
@@ -1122,6 +1292,27 @@
     </div>
   </div>
 
+  <!-- ================= 4. PRACTICE GUIDES & DRILLS SCREEN ================= -->
+  <div id="guidesScreen" class="screen">
+    <div class="guides-container">
+      <div class="guides-top-bar">
+        <div class="guides-page-title">📚 Practice Guides &amp; Targets</div>
+        <button type="button" class="home-mini-btn" onclick="showScreen('welcomeScreen')">🏠 Home</button>
+      </div>
+
+      <div class="guide-selector-row">
+        <select id="guideSelector" class="guide-select-dropdown" onchange="renderSelectedGuide()"></select>
+        <button type="button" class="guide-add-btn" onclick="openSyncModal()">➕ Add Guide</button>
+      </div>
+
+      <div id="activeGuideContent"></div>
+
+      <button type="button" class="nav-action-btn done-btn" style="width:100%;" onclick="showScreen('welcomeScreen')">
+        Return to Welcome Screen
+      </button>
+    </div>
+  </div>
+
   <!-- ================= SUMMARY MODAL ================= -->
   <div id="summaryModal" class="overlay-modal">
     <div class="modal-card">
@@ -1189,18 +1380,18 @@
     </div>
   </div>
 
-  <!-- ================= MANAGE COURSES & SYNC MODAL ================= -->
+  <!-- ================= MANAGE COURSES, GUIDES & SYNC MODAL ================= -->
   <div id="syncModal" class="overlay-modal">
     <div class="modal-card">
-      <div class="modal-title">🔄 Manage Courses &amp; Sync Devices</div>
+      <div class="modal-title">🔄 Manage Courses, Guides &amp; Sync</div>
 
-      <!-- 1. Add New Course -->
+      <!-- 1. Add New Course or Practice Guide -->
       <div class="sync-section">
-        <div class="sync-sec-title">1. Add New Golf Course</div>
+        <div class="sync-sec-title">1. Add New Course or Practice Guide</div>
         <div class="sync-sec-desc">
-          Paste a <b>Course Import Code</b> from Gemini chat (or a full Sync Code) below and tap Import. It will automatically file into the right state section on your Welcome screen.
+          Paste a <b>Course Import Code</b> (<code>COURSE1:</code>), a <b>Practice Guide Code</b> (<code>GUIDE1:</code>), or a full Sync Code below and tap Import.
         </div>
-        <textarea id="importCodeInput" class="sync-textarea" placeholder="Paste Course Code or Sync Code here..."></textarea>
+        <textarea id="importCodeInput" class="sync-textarea" placeholder="Paste COURSE1:, GUIDE1:, or GOLF1: code here..."></textarea>
         <div class="sync-btn-grid">
           <button type="button" class="sync-btn sync-btn-primary" onclick="importFromTextBox()">➕ Import Pasted Code</button>
           <button type="button" class="sync-btn sync-btn-blue" onclick="triggerFileImport()">📂 Import .JSON File</button>
@@ -1211,9 +1402,9 @@
 
       <!-- 2. Export to Move Between Phone & Computer -->
       <div class="sync-section">
-        <div class="sync-sec-title">2. Export Courses, Photos, Rounds &amp; Yardages</div>
+        <div class="sync-sec-title">2. Export Courses, Guides, Rounds &amp; Yardages</div>
         <div class="sync-sec-desc">
-          Transfers <b>all custom courses, custom placard photos, your saved round history, and your 5-round club yardages</b> between your iPhone and computer.
+          Transfers <b>all custom courses, practice guides, custom placard photos, your saved round history, and your 5-round club yardages</b> between your iPhone and computer.
         </div>
         <div class="sync-btn-grid">
           <button type="button" class="sync-btn sync-btn-amber" onclick="exportFullSyncFile()">💾 Export .JSON File</button>
@@ -1225,7 +1416,7 @@
       <!-- Summary of Stored Data -->
       <div id="syncInventoryInfo" style="font-size:12px; color:#a7f3d0; text-align:center; margin-bottom:12px;"></div>
 
-      <button type="button" class="nav-action-btn" style="width:100%;" onclick="closeModal('syncModal')">Return to Welcome Screen</button>
+      <button type="button" class="nav-action-btn" style="width:100%;" onclick="closeModal('syncModal')">Return</button>
     </div>
   </div>
 
@@ -1242,6 +1433,61 @@
       SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
       VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
       DC: "District of Columbia"
+    };
+
+    const BUILTIN_GUIDES = {
+      bag_target_smash_guide: {
+        title: "Golf Bag Target Yardage & Smash Factor Guide",
+        subtitle: "Rapsodo Launch Monitor Benchmarks · Carry, Smash & Swing Speed",
+        columns: ["Club", "Smash", "Carry", "Speed"],
+        rows: [
+          {
+            cells: ["Driver (Big Bertha)", "1.44–1.48", "185–200 yds", "~84–85 mph"],
+            note: "Clears 200+ yds total with rollout; you have already hit 198 yds carry at 1.48 smash."
+          },
+          {
+            cells: ["3-Wood", "1.40–1.44", "175–190 yds", "~81–84 mph"],
+            note: "Clean mat strikes hit 180.5–190 yds carry at 1.44 smash."
+          },
+          {
+            cells: ["5-Wood", "1.38–1.42", "165–175 yds", "~80–82 mph"],
+            note: "Bridges the gap between your 3-wood and 3-hybrid; clean sweeps carry ~163–175 yds."
+          },
+          {
+            cells: ["3-Hybrid", "1.35–1.39", "155–162 yds", "~78–80 mph"],
+            note: "Your flush benchmark sits at 162 yds carry with a 1.39 smash."
+          },
+          {
+            cells: ["4-Hybrid", "1.34–1.38", "148–155 yds", "~77–79 mph"],
+            note: "Sits roughly 7–10 yds behind your 3-hybrid, matching your strong 4-iron carry window (~146–159 yds)."
+          },
+          {
+            cells: ["5-Iron", "1.33–1.37", "142–148 yds", "~75–77 mph"],
+            note: "Interpolated between your 4-iron/hybrid and 7-iron benchmarks."
+          },
+          {
+            cells: ["6-Iron", "1.32–1.36", "135–142 yds", "~73–75 mph"],
+            note: "Bridges the gap into your 7-iron window."
+          },
+          {
+            cells: ["7-Iron", "1.32–1.36", "130–138 yds", "~71–74 mph"],
+            note: "Your most consistent mid-iron; solid strikes sit right at 133–137 yds (peaking at 148 yds)."
+          },
+          {
+            cells: ["8-Iron", "1.28–1.32", "122–130 yds", "~70–72 mph"],
+            note: "Your core \"Solid & Straight\" benchmark; clean strikes carry 124–137 yds."
+          },
+          {
+            cells: ["9-Iron", "1.22–1.26", "110–116 yds", "~69–71 mph"],
+            note: "Consistently averages ~110–112 yds carry with tight lateral dispersion."
+          },
+          {
+            cells: ["PW (43°)", "1.18–1.23", "100–106 yds", "~67–68 mph"],
+            note: "Keep launch angle around 26°–30° (avoiding 34°+ flips) to lock in 100+ yds carry."
+          }
+        ],
+        callout: "Range Ball Adjustment: If you are hitting worn range balls rather than premium course balls, expect your smash factor readings to sit roughly 0.03–0.05 lower and carry distances 5–15 yards shorter even on pure sweet-spot strikes."
+      }
     };
 
     const BUILTIN_COURSES = {
@@ -1331,9 +1577,11 @@
     const STORAGE_HISTORY = "golf_scorecard_history_master";
     const STORAGE_CUSTOM_COURSES = "golf_scorecard_custom_courses_v1";
     const STORAGE_COURSE_PHOTOS = "golf_scorecard_custom_photos_v1";
+    const STORAGE_CUSTOM_GUIDES = "golf_scorecard_custom_guides_v1";
 
     let customCourses = {};
     let customPhotoOverrides = {};
+    let customGuides = {};
     let photoTargetCourseKey = null;
     let activeRound = null;
     let selectedCourseKey = null;
@@ -1351,6 +1599,10 @@
         if (customPhotoOverrides[k]) merged[k].photo = customPhotoOverrides[k];
       });
       return merged;
+    }
+
+    function getAllGuides() {
+      return Object.assign({}, BUILTIN_GUIDES, customGuides);
     }
 
     function extractStateInfo(courseObj) {
@@ -1373,9 +1625,7 @@
         const raw = localStorage.getItem(STORAGE_CUSTOM_COURSES);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            customCourses = parsed;
-          }
+          if (parsed && typeof parsed === 'object') customCourses = parsed;
         }
       } catch (e) {}
 
@@ -1383,9 +1633,15 @@
         const rawPhotos = localStorage.getItem(STORAGE_COURSE_PHOTOS);
         if (rawPhotos) {
           const parsedPhotos = JSON.parse(rawPhotos);
-          if (parsedPhotos && typeof parsedPhotos === 'object') {
-            customPhotoOverrides = parsedPhotos;
-          }
+          if (parsedPhotos && typeof parsedPhotos === 'object') customPhotoOverrides = parsedPhotos;
+        }
+      } catch (e) {}
+
+      try {
+        const rawGuides = localStorage.getItem(STORAGE_CUSTOM_GUIDES);
+        if (rawGuides) {
+          const parsedGuides = JSON.parse(rawGuides);
+          if (parsedGuides && typeof parsedGuides === 'object') customGuides = parsedGuides;
         }
       } catch (e) {}
     }
@@ -1402,6 +1658,12 @@
       } catch (e) {
         alert("Storage space limit reached. Try removing an unused course first.");
       }
+    }
+
+    function saveCustomGuides() {
+      try {
+        localStorage.setItem(STORAGE_CUSTOM_GUIDES, JSON.stringify(customGuides));
+      } catch (e) {}
     }
 
     /* ================= IN-APP SCREENSHOT / PHOTO PICKER ================= */
@@ -1776,6 +2038,118 @@
       if (!activeRound) return;
       activeHole = activeRound.lastHole || 1;
       openScoringScreen();
+    }
+
+    /* ================= PRACTICE GUIDES SCREEN ================= */
+    function openGuidesScreen(preferredKey) {
+      const all = getAllGuides();
+      const sel = document.getElementById('guideSelector');
+      const prevVal = preferredKey || sel.value;
+      sel.innerHTML = '';
+
+      Object.entries(all).forEach(([k, g]) => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = g.title;
+        sel.appendChild(opt);
+      });
+
+      if (prevVal && all[prevVal]) sel.value = prevVal;
+      renderSelectedGuide();
+      showScreen('guidesScreen');
+    }
+
+    function renderSelectedGuide() {
+      const all = getAllGuides();
+      const key = document.getElementById('guideSelector').value;
+      const g = all[key] || Object.values(all)[0];
+      const container = document.getElementById('activeGuideContent');
+      if (!g) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const isCustom = Boolean(customGuides[key]);
+      const delButtonHtml = isCustom
+        ? `<button type="button" class="del-btn" onclick="deleteCustomGuide('${key}')">Delete</button>`
+        : '';
+
+      let tableHtml = '';
+      if (Array.isArray(g.columns) && Array.isArray(g.rows)) {
+        const ths = g.columns.map(col => `<th>${col}</th>`).join('');
+        const trs = g.rows.map(r => {
+          const tds = r.cells.map((val, idx) => {
+            let cls = '';
+            if (idx === 1) cls = 'smash-cell';
+            if (idx === 2) cls = 'carry-cell';
+            return `<td class="${cls}">${val}</td>`;
+          }).join('');
+          return `<tr>${tds}</tr>`;
+        }).join('');
+        tableHtml = `
+          <div class="table-scroll-wrap">
+            <table class="guide-table">
+              <thead><tr>${ths}</tr></thead>
+              <tbody>${trs}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      let notesHtml = '';
+      if (Array.isArray(g.rows)) {
+        const items = g.rows.filter(r => r.note).map(r => `
+          <details class="guide-note-item" open>
+            <summary class="guide-note-summary">
+              <span>${r.cells[0]}</span>
+              <span style="color:#34d399; font-size:12px;">${r.cells[2] || ''}</span>
+            </summary>
+            <div class="guide-note-body">${r.note}</div>
+          </details>
+        `).join('');
+        if (items) {
+          notesHtml = `<div style="margin-top:10px;"><div class="field-label">Club Notes &amp; Session Benchmarks</div>${items}</div>`;
+        }
+      }
+
+      const sectionsHtml = Array.isArray(g.sections)
+        ? g.sections.map(sec => `
+            <details class="guide-note-item" open>
+              <summary class="guide-note-summary"><span>${sec.heading}</span></summary>
+              <div class="guide-note-body">${sec.body}</div>
+            </details>
+          `).join('')
+        : '';
+
+      const calloutHtml = g.callout
+        ? `<div class="guide-callout-box">${g.callout}</div>`
+        : '';
+
+      container.innerHTML = `
+        <div class="guide-card-shell">
+          <div class="guide-header-block">
+            <div>
+              <div class="guide-main-title">${g.title}</div>
+              <div class="guide-sub-meta">${g.subtitle || ''}</div>
+            </div>
+            ${delButtonHtml}
+          </div>
+          ${tableHtml}
+          ${sectionsHtml}
+          ${notesHtml}
+          ${calloutHtml}
+        </div>
+      `;
+    }
+
+    function deleteCustomGuide(key) {
+      const g = customGuides[key];
+      if (!g) return;
+      if (confirm(`Remove "${g.title}" from your practice guides?`)) {
+        delete customGuides[key];
+        saveCustomGuides();
+        openGuidesScreen();
+      }
     }
 
     /* ================= TEE SELECTION FLOW ================= */
@@ -2270,7 +2644,7 @@
       a.remove();
     }
 
-    /* ================= COURSE MANAGER & TWO-WAY DEVICE SYNC ================= */
+    /* ================= COURSE & GUIDE MANAGER + TWO-WAY DEVICE SYNC ================= */
     function openSyncModal() {
       document.getElementById('importCodeInput').value = '';
       document.getElementById('importStatusMsg').style.display = 'none';
@@ -2281,9 +2655,10 @@
 
     function updateSyncInventoryText() {
       const customCount = Object.keys(customCourses).length;
+      const guideCount = Object.keys(getAllGuides()).length;
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       document.getElementById('syncInventoryInfo').textContent =
-        `Currently stored on this device: ${customCount} custom course(s) · ${hist.length} saved round(s)`;
+        `Stored on device: ${customCount} custom course(s) · ${guideCount} guide(s) · ${hist.length} saved round(s)`;
     }
 
     function showStatus(elId, msg, isError) {
@@ -2297,10 +2672,11 @@
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
-        version: "3.5",
+        version: "3.6",
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         customPhotoOverrides: customPhotoOverrides,
+        customGuides: customGuides,
         roundHistory: hist,
         activeRound: activeRound
       };
@@ -2370,7 +2746,7 @@
     function importFromTextBox() {
       const raw = document.getElementById('importCodeInput').value.trim();
       if (!raw) {
-        showStatus('importStatusMsg', 'Please paste a Course Code or Sync Code first.', true);
+        showStatus('importStatusMsg', 'Please paste a Course Code, Guide Code, or Sync Code first.', true);
         return;
       }
       processImportData(raw);
@@ -2398,18 +2774,49 @@
       };
     }
 
+    function normalizeSingleGuide(obj) {
+      if (!obj || !obj.title) return null;
+      const key = obj.key || obj.id || ('guide_' + obj.title.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+      return {
+        key: key,
+        data: {
+          title: obj.title,
+          subtitle: obj.subtitle || "",
+          columns: Array.isArray(obj.columns) ? obj.columns : null,
+          rows: Array.isArray(obj.rows) ? obj.rows : null,
+          sections: Array.isArray(obj.sections) ? obj.sections : null,
+          callout: obj.callout || ""
+        }
+      };
+    }
+
     function processImportData(rawText) {
       try {
         let cleaned = rawText.trim();
+        let forceGuide = false;
         if (cleaned.startsWith("GOLF1:")) cleaned = cleaned.slice(6).trim();
         if (cleaned.startsWith("COURSE1:")) cleaned = cleaned.slice(8).trim();
+        if (cleaned.startsWith("GUIDE1:")) {
+          cleaned = cleaned.slice(7).trim();
+          forceGuide = true;
+        }
 
         const parsed = JSON.parse(cleaned);
         let coursesAdded = 0;
+        let guidesAdded = 0;
         let roundsAdded = 0;
         let activeRestored = false;
+        let lastImportedGuideKey = null;
 
-        if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides) {
+        if (forceGuide || (parsed.title && (parsed.rows || parsed.sections))) {
+          const normG = normalizeSingleGuide(parsed);
+          if (!normG) throw new Error("Invalid practice guide format.");
+          customGuides[normG.key] = normG.data;
+          saveCustomGuides();
+          guidesAdded = 1;
+          lastImportedGuideKey = normG.key;
+        }
+        else if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides || parsed.customGuides) {
           if (parsed.customCourses && typeof parsed.customCourses === 'object') {
             Object.entries(parsed.customCourses).forEach(([k, cObj]) => {
               const norm = normalizeSingleCourse(Object.assign({ key: k }, cObj));
@@ -2419,6 +2826,18 @@
               }
             });
             saveCustomCourses();
+          }
+
+          if (parsed.customGuides && typeof parsed.customGuides === 'object') {
+            Object.entries(parsed.customGuides).forEach(([k, gObj]) => {
+              const normG = normalizeSingleGuide(Object.assign({ key: k }, gObj));
+              if (normG) {
+                customGuides[normG.key] = normG.data;
+                guidesAdded++;
+                lastImportedGuideKey = normG.key;
+              }
+            });
+            saveCustomGuides();
           }
 
           if (parsed.customPhotoOverrides && typeof parsed.customPhotoOverrides === 'object') {
@@ -2465,7 +2884,7 @@
           });
           saveCustomCourses();
         } else {
-          throw new Error("Unrecognized course or sync format.");
+          throw new Error("Unrecognized course, guide, or sync format.");
         }
 
         renderWelcomeCourses();
@@ -2473,15 +2892,20 @@
         updateSyncInventoryText();
         document.getElementById('importCodeInput').value = '';
 
+        if (document.getElementById('guidesScreen').classList.contains('active')) {
+          openGuidesScreen(lastImportedGuideKey);
+        }
+
         const parts = [];
         if (coursesAdded > 0) parts.push(`${coursesAdded} course(s)`);
+        if (guidesAdded > 0) parts.push(`${guidesAdded} guide(s)`);
         if (roundsAdded > 0) parts.push(`${roundsAdded} round(s)`);
         if (activeRestored) parts.push(`1 open round`);
 
         if (parts.length > 0) {
           showStatus('importStatusMsg', `✓ Imported & merged: ${parts.join(', ')}!`, false);
         } else {
-          showStatus('importStatusMsg', '✓ Sync complete (all courses and rounds were already up to date).', false);
+          showStatus('importStatusMsg', '✓ Sync complete (everything was already up to date).', false);
         }
       } catch (e) {
         showStatus('importStatusMsg', 'Import error: ' + e.message, true);
