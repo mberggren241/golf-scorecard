@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Golf Scorecard & Stat Tracker v3.6</title>
+  <title>Golf Scorecard & Stat Tracker v3.7</title>
   <style>
     :root {
       --bg: #07130e;
@@ -18,6 +18,8 @@
       --amber-border: #fbbf24;
       --purple-btn: #7c3aed;
       --purple-border: #c4b5fd;
+      --orange-card-btn: #f97316;
+      --orange-card-border: #fdba74;
       --text: #f0fdf4;
       --text-muted: #86efac;
       --text-dim: #9ca3af;
@@ -79,7 +81,7 @@
       letter-spacing: 0.5px;
     }
 
-    /* Top 4 Action Buttons (2x2 on narrow phones, 4-across on wider screens) */
+    /* Top 4 Action Buttons */
     .welcome-nav-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -187,7 +189,7 @@
       gap: 12px;
     }
 
-    /* Welcome Screen Google-Card Style Course Cards */
+    /* Welcome Screen Course Cards */
     .course-list {
       display: flex;
       flex-direction: column;
@@ -681,7 +683,7 @@
       font-weight: 900;
     }
 
-    /* GPS Start Hole Banner */
+    /* GPS Start Hole Banner & Live Accuracy Status Bar */
     .gps-init-btn {
       width: 100%;
       padding: 12px;
@@ -692,13 +694,49 @@
       font-size: 13px;
       font-weight: 800;
       cursor: pointer;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       text-align: center;
     }
     .gps-init-btn.locked {
       background: #065f46;
       border-color: #34d399;
       color: #ecfdf5;
+    }
+    .gps-init-btn.locking,
+    .calc-dist-btn.locking {
+      background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+
+    .gps-lock-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1c1917;
+      border: 1.5px solid #f59e0b;
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fef3c7;
+    }
+    .gps-lock-banner.visible {
+      display: flex;
+    }
+    .gps-override-btn {
+      background: #f59e0b;
+      color: #1c1917;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* Shot Row: [Club Select Left] [Hit Distance Center] [Calc Distance Right] */
@@ -752,24 +790,55 @@
       border-color: #34d399;
     }
 
-    .counter-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    /* Bottom Row of Hole Card: Putts | Total Hole Score | View Scorecard */
+    .hole-footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: end;
+    }
+    .counter-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
     .counter-btn {
-      width: 44px;
+      width: 38px;
       height: 44px;
       background: var(--pill-bg);
       border: 1px solid var(--card-border);
       border-radius: 8px;
       color: #fff;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .counter-val {
-      min-width: 36px;
-      font-size: 22px;
+      min-width: 28px;
+      font-size: 21px;
       font-weight: 900;
       text-align: center;
       color: #34d399;
+    }
+    .view-scorecard-card-btn {
+      width: 100%;
+      height: 44px;
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+      border: 1.5px solid #fed7aa;
+      border-radius: 9px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 6px;
+      line-height: 1.15;
+      touch-action: manipulation;
+    }
+    .view-scorecard-card-btn:active {
+      transform: scale(0.98);
     }
 
     /* Bottom Bar */
@@ -1002,6 +1071,132 @@
     .sum-box .sub { font-size: 10px; text-transform: uppercase; color: var(--text-dim); font-weight: 700; }
     .sum-box .big { font-size: 22px; font-weight: 900; color: #fff; margin-top: 2px; }
 
+    /* Live In-Round 18-Hole Scorecard Sheet */
+    .live-sc-modal-card {
+      background: #0f231b;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px 12px;
+      max-width: 980px;
+      margin: 0 auto 30px auto;
+    }
+    .live-sc-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .live-sc-return-top {
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .live-sc-table {
+      width: 100%;
+      min-width: 880px;
+      border-collapse: collapse;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 11px;
+      text-align: center;
+    }
+    .live-sc-table th,
+    .live-sc-table td {
+      border: 1px solid #94a3b8;
+      padding: 5px 4px;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    .live-sc-table th.sticky-col,
+    .live-sc-table td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      text-align: left;
+      padding-left: 8px;
+      padding-right: 8px;
+      font-weight: 800;
+      min-width: 135px;
+      border-right: 2px solid #475569;
+    }
+    .live-sc-olive th,
+    .live-sc-olive td {
+      background: #4b6028;
+      color: #ffffff;
+      font-weight: 800;
+    }
+    .live-sc-olive td.sticky-col,
+    .live-sc-olive th.sticky-col {
+      background: #3f5221;
+      color: #ffffff;
+    }
+    .live-sc-white td {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .live-sc-white td.sticky-col {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .live-sc-alt td {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .live-sc-alt td.sticky-col {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .live-sc-running td {
+      background: #ecfdf5;
+      color: #065f46;
+      font-weight: 900;
+    }
+    .live-sc-running td.sticky-col {
+      background: #d1fae5;
+      color: #064e3b;
+      text-align: right;
+    }
+    .live-sc-shot-hdr td {
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 10.5px;
+    }
+    .live-sc-shot-hdr td.sticky-col {
+      background: #e2e8f0;
+    }
+    .live-sc-shot-yds td {
+      background: #ffffff;
+      color: #0369a1;
+      font-weight: 800;
+    }
+    .live-sc-shot-yds td.sticky-col {
+      background: #f8fafc;
+      color: #475569;
+    }
+    .live-sc-sum-col {
+      border-left: 2px solid #475569 !important;
+      border-right: 2px solid #475569 !important;
+      font-weight: 900 !important;
+    }
+    .live-sc-blank-sum {
+      background: #cbd5e1 !important;
+    }
+    .score-birdie {
+      color: #dc2626 !important;
+      font-weight: 900 !important;
+    }
+    .score-bogey {
+      color: #1d4ed8 !important;
+      font-weight: 900 !important;
+    }
+
     .matrix-table {
       width: 100%;
       border-collapse: collapse;
@@ -1129,7 +1324,7 @@
     <div class="welcome-container">
       <div class="welcome-header">
         <div class="welcome-title">Welcome to the Golf-Scorecard</div>
-        <div class="welcome-ver">V3.6 · 15-CLUB BAG + PRACTICE GUIDES + PHOTO PICKER</div>
+        <div class="welcome-ver">V3.7 · LIVE SCORECARD + &lt;25FT GPS LOCK + PRACTICE GUIDES</div>
       </div>
 
       <div class="welcome-nav-grid">
@@ -1215,6 +1410,12 @@
         Press here to initialize beginning point for distance calc for hole
       </button>
 
+      <!-- Live Satellite Lock Status Banner -->
+      <div id="gpsLockBanner" class="gps-lock-banner">
+        <span id="gpsLockText">🛰️ Locking satellites...</span>
+        <button type="button" id="gpsOverrideBtn" class="gps-override-btn" style="display:none;" onclick="acceptBestGpsNow()">Use Now</button>
+      </div>
+
       <!-- Tee Shot -->
       <div class="field-group">
         <label class="field-label">Tee Shot (Drive Distance &amp; Club)</label>
@@ -1264,8 +1465,8 @@
         </div>
       </div>
 
-      <!-- Putts & Score -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px;">
+      <!-- Putts, Score & View Scorecard -->
+      <div class="hole-footer-grid">
         <div>
           <label class="field-label" style="text-align:center;">How Many Putts?</label>
           <div class="counter-row">
@@ -1281,6 +1482,11 @@
             <div class="counter-val" id="scoreVal">4</div>
             <button type="button" class="counter-btn" onclick="changeScore(1)">+</button>
           </div>
+        </div>
+        <div>
+          <button type="button" class="view-scorecard-card-btn" onclick="openLiveScorecardModal()">
+            View Scorecard
+          </button>
         </div>
       </div>
     </div>
@@ -1309,6 +1515,29 @@
 
       <button type="button" class="nav-action-btn done-btn" style="width:100%;" onclick="showScreen('welcomeScreen')">
         Return to Welcome Screen
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= LIVE 18-HOLE SCORECARD MODAL ================= -->
+  <div id="liveScorecardModal" class="overlay-modal">
+    <div class="live-sc-modal-card">
+      <div class="live-sc-header-bar">
+        <div>
+          <div style="font-size:17px; font-weight:900; color:#34d399;" id="liveScTitle">Live Scorecard</div>
+          <div style="font-size:11.5px; color:#a7f3d0;" id="liveScSubtitle">Swipe table left/right to view all 18 holes</div>
+        </div>
+        <button type="button" class="live-sc-return-top" onclick="closeModal('liveScorecardModal')">
+          ◀ Return to Hole-by-Hole
+        </button>
+      </div>
+
+      <div class="table-scroll-wrap" style="border-radius:8px; border:1.5px solid #94a3b8; margin-bottom:14px;">
+        <table class="live-sc-table" id="liveScorecardTable"></table>
+      </div>
+
+      <button type="button" class="nav-action-btn done-btn" style="width:100%;" onclick="closeModal('liveScorecardModal')">
+        ◀ Return to Hole-by-Hole
       </button>
     </div>
   </div>
@@ -1421,6 +1650,8 @@
   </div>
 
   <script>
+    const MAX_ALLOWED_ACCURACY_FEET = 25;
+
     const STATE_NAMES = {
       AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
       CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia",
@@ -1587,6 +1818,7 @@
     let selectedCourseKey = null;
     let selectedTeeKey = null;
     let activeHole = 1;
+    let activeGpsWatch = null;
 
     function getAllCourses() {
       const merged = {};
@@ -1744,6 +1976,7 @@
     }
 
     function showScreen(id) {
+      stopActiveGpsWatch();
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
       window.scrollTo(0, 0);
@@ -1777,7 +2010,7 @@
       return "tee-white";
     }
 
-    /* Welcome Card Builder: Photo Left + Address & Maps Link Right */
+    /* Welcome Card Builder */
     function buildPlaceCardHTML(courseKey, isCustom) {
       const all = getAllCourses();
       const c = all[courseKey];
@@ -1815,7 +2048,7 @@
       `;
     }
 
-    /* Full 18-Hole Scorecard Sheet Builder (1-9 OUT | 10-18 IN | TOT) */
+    /* Full 18-Hole Scorecard Sheet Builder on Tee Selection Screen */
     function buildMiniScorecardHTML(courseKey, isCustom) {
       const all = getAllCourses();
       const c = all[courseKey];
@@ -2228,6 +2461,7 @@
           gir: 'yes',
           putts: 2,
           score: p,
+          played: i === 0,
           gpsPoints: {}
         });
       }
@@ -2266,11 +2500,23 @@
     }
 
     function returnToWelcomeFromRound() {
+      stopActiveGpsWatch();
       saveActiveRound();
       showScreen('welcomeScreen');
     }
 
-    /* ================= HOLE SCORING & GPS LOGIC ================= */
+    /* ================= HOLE SCORING & <25FT GPS SATELLITE GATE ================= */
+    function stopActiveGpsWatch() {
+      if (activeGpsWatch && activeGpsWatch.watchId !== null) {
+        navigator.geolocation.clearWatch(activeGpsWatch.watchId);
+      }
+      activeGpsWatch = null;
+      const banner = document.getElementById('gpsLockBanner');
+      const overrideBtn = document.getElementById('gpsOverrideBtn');
+      if (banner) banner.classList.remove('visible');
+      if (overrideBtn) overrideBtn.style.display = 'none';
+    }
+
     function renderHoleNav() {
       const nav = document.getElementById('holeNav');
       nav.innerHTML = '';
@@ -2284,9 +2530,11 @@
     }
 
     function loadHole(num) {
+      stopActiveGpsWatch();
       activeHole = num;
       const h = activeRound.holes[num - 1];
       if (!h.gpsPoints) h.gpsPoints = {};
+      h.played = true;
 
       document.getElementById('currentHoleLabel').textContent = `Hole #${h.hole}`;
       document.getElementById('currentHoleHcp').textContent = `HCP ${h.hcp}`;
@@ -2305,9 +2553,11 @@
       updateHitDisplay(3, h.shot3Yards);
 
       const initBtn = document.getElementById('gpsInitBtn');
+      initBtn.classList.remove('locking');
       if (h.gpsPoints.p0) {
         initBtn.classList.add('locked');
-        initBtn.textContent = '✓ Beginning Point Set (Tap again to clear)';
+        const accNote = h.gpsPoints.p0.accFt ? ` · ±${h.gpsPoints.p0.accFt}ft` : '';
+        initBtn.textContent = `✓ Beginning Point Set${accNote} (Tap again to clear)`;
       } else {
         initBtn.classList.remove('locked');
         initBtn.textContent = 'Press here to initialize beginning point for distance calc for hole';
@@ -2330,6 +2580,8 @@
     function updateHitDisplay(shotNum, yards) {
       const box = document.getElementById(`hitDisplay${shotNum}`);
       const btn = document.getElementById(`calcBtn${shotNum}`);
+      btn.classList.remove('locking');
+      btn.textContent = 'Calc Distance';
       if (yards !== null && yards !== undefined && !isNaN(yards)) {
         box.textContent = `Hit: ${yards}`;
         box.classList.add('has-val');
@@ -2352,9 +2604,125 @@
       return Math.round(R * c * 1.09361);
     }
 
+    function commitGpsFix(targetType, shotNum, fix) {
+      const h = activeRound.holes[activeHole - 1];
+      if (!h.gpsPoints) h.gpsPoints = {};
+      h.played = true;
+
+      if (targetType === 'p0') {
+        h.gpsPoints.p0 = { lat: fix.lat, lng: fix.lng, accFt: fix.accFt };
+      } else {
+        const prevKey = `p${shotNum - 1}`;
+        const pointKey = `p${shotNum}`;
+        const fieldName = `shot${shotNum}Yards`;
+        const prev = h.gpsPoints[prevKey];
+        if (prev) {
+          h.gpsPoints[pointKey] = { lat: fix.lat, lng: fix.lng, accFt: fix.accFt };
+          h[fieldName] = haversineYards(prev.lat, prev.lng, fix.lat, fix.lng);
+        }
+      }
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate(60); } catch (e) {}
+      }
+      stopActiveGpsWatch();
+      saveActiveRound();
+      loadHole(activeHole);
+    }
+
+    function startHighAccuracyGpsLock(targetType, shotNum) {
+      if (!navigator.geolocation) {
+        alert("GPS is not supported on this browser.");
+        return;
+      }
+
+      if (activeGpsWatch && activeGpsWatch.targetType === targetType && activeGpsWatch.shotNum === shotNum) {
+        stopActiveGpsWatch();
+        loadHole(activeHole);
+        return;
+      }
+
+      stopActiveGpsWatch();
+
+      const banner = document.getElementById('gpsLockBanner');
+      const lockText = document.getElementById('gpsLockText');
+      const overrideBtn = document.getElementById('gpsOverrideBtn');
+
+      banner.classList.add('visible');
+      lockText.textContent = `🛰️ Acquiring satellites (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)...`;
+      overrideBtn.style.display = 'none';
+
+      if (targetType === 'p0') {
+        const initBtn = document.getElementById('gpsInitBtn');
+        initBtn.classList.add('locking');
+        initBtn.textContent = `🛰️ Locking GPS (< ${MAX_ALLOWED_ACCURACY_FEET} ft)... Tap to cancel`;
+      } else {
+        const calcBtn = document.getElementById(`calcBtn${shotNum}`);
+        calcBtn.classList.add('locking');
+        calcBtn.textContent = 'Locking...';
+      }
+
+      const state = {
+        watchId: null,
+        targetType: targetType,
+        shotNum: shotNum,
+        bestFix: null
+      };
+      activeGpsWatch = state;
+
+      state.watchId = navigator.geolocation.watchPosition(
+        pos => {
+          if (activeGpsWatch !== state) return;
+          const accFt = Math.round((pos.coords.accuracy || 999) * 3.28084);
+          const fix = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accFt: accFt
+          };
+
+          if (!state.bestFix || accFt < state.bestFix.accFt) {
+            state.bestFix = fix;
+          }
+
+          if (accFt <= MAX_ALLOWED_ACCURACY_FEET) {
+            commitGpsFix(targetType, shotNum, fix);
+            return;
+          }
+
+          lockText.textContent = `🛰️ Refining GPS: ±${accFt} ft (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)`;
+          overrideBtn.style.display = 'inline-block';
+          overrideBtn.textContent = `Use ±${state.bestFix.accFt}ft`;
+
+          if (targetType === 'p0') {
+            document.getElementById('gpsInitBtn').textContent = `🛰️ Locking (±${accFt} ft → <${MAX_ALLOWED_ACCURACY_FEET} ft)... Tap to cancel`;
+          } else {
+            document.getElementById(`calcBtn${shotNum}`).textContent = `±${accFt}ft`;
+          }
+        },
+        err => {
+          if (activeGpsWatch !== state) return;
+          stopActiveGpsWatch();
+          alert("Could not get GPS fix. Make sure Location Services are enabled and try again.");
+          loadHole(activeHole);
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    }
+
+    function acceptBestGpsNow() {
+      if (!activeGpsWatch || !activeGpsWatch.bestFix) return;
+      commitGpsFix(activeGpsWatch.targetType, activeGpsWatch.shotNum, activeGpsWatch.bestFix);
+    }
+
     function toggleHoleStartGps() {
       const h = activeRound.holes[activeHole - 1];
       if (!h.gpsPoints) h.gpsPoints = {};
+
+      if (activeGpsWatch && activeGpsWatch.targetType === 'p0') {
+        stopActiveGpsWatch();
+        loadHole(activeHole);
+        return;
+      }
 
       if (h.gpsPoints.p0) {
         delete h.gpsPoints.p0;
@@ -2363,25 +2731,7 @@
         return;
       }
 
-      if (!navigator.geolocation) {
-        alert("GPS is not supported on this browser.");
-        return;
-      }
-
-      const btn = document.getElementById('gpsInitBtn');
-      btn.textContent = 'Locating satellites...';
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          h.gpsPoints.p0 = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          saveActiveRound();
-          loadHole(activeHole);
-        },
-        err => {
-          alert("Could not get GPS fix. Make sure Location Services are enabled.");
-          loadHole(activeHole);
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
+      startHighAccuracyGpsLock('p0', 0);
     }
 
     function toggleShotDistance(shotNum) {
@@ -2390,6 +2740,12 @@
       const fieldName = `shot${shotNum}Yards`;
       const pointKey = `p${shotNum}`;
       const prevKey = `p${shotNum - 1}`;
+
+      if (activeGpsWatch && activeGpsWatch.targetType === 'shot' && activeGpsWatch.shotNum === shotNum) {
+        stopActiveGpsWatch();
+        loadHole(activeHole);
+        return;
+      }
 
       if (h[fieldName] !== null && h[fieldName] !== undefined) {
         h[fieldName] = null;
@@ -2406,30 +2762,13 @@
         return;
       }
 
-      const btn = document.getElementById(`calcBtn${shotNum}`);
-      btn.textContent = 'GPS...';
-
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const cur = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          const prev = h.gpsPoints[prevKey];
-          const yds = haversineYards(prev.lat, prev.lng, cur.lat, cur.lng);
-          h.gpsPoints[pointKey] = cur;
-          h[fieldName] = yds;
-          btn.textContent = 'Calc Distance';
-          saveActiveRound();
-          loadHole(activeHole);
-        },
-        err => {
-          btn.textContent = 'Calc Distance';
-          alert("Could not get GPS fix. Try again in open sky.");
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
+      startHighAccuracyGpsLock('shot', shotNum);
     }
 
     function updateHoleField(field, val) {
-      activeRound.holes[activeHole - 1][field] = val;
+      const h = activeRound.holes[activeHole - 1];
+      h[field] = val;
+      h.played = true;
       saveActiveRound();
     }
 
@@ -2437,6 +2776,7 @@
       const h = activeRound.holes[activeHole - 1];
       if (h.score === h.par) h.score = p;
       h.par = p;
+      h.played = true;
       if (p === 3) h.fairway = 'na';
       else if (h.fairway === 'na') h.fairway = 'yes';
       saveActiveRound();
@@ -2444,13 +2784,17 @@
     }
 
     function setFairway(f) {
-      activeRound.holes[activeHole - 1].fairway = f;
+      const h = activeRound.holes[activeHole - 1];
+      h.fairway = f;
+      h.played = true;
       saveActiveRound();
       loadHole(activeHole);
     }
 
     function setGir(g) {
-      activeRound.holes[activeHole - 1].gir = g;
+      const h = activeRound.holes[activeHole - 1];
+      h.gir = g;
+      h.played = true;
       saveActiveRound();
       loadHole(activeHole);
     }
@@ -2458,6 +2802,7 @@
     function changePutts(delta) {
       const h = activeRound.holes[activeHole - 1];
       h.putts = Math.max(0, (h.putts || 0) + delta);
+      h.played = true;
       saveActiveRound();
       loadHole(activeHole);
     }
@@ -2465,6 +2810,7 @@
     function changeScore(delta) {
       const h = activeRound.holes[activeHole - 1];
       h.score = Math.max(1, (h.score || h.par) + delta);
+      h.played = true;
       saveActiveRound();
       loadHole(activeHole);
     }
@@ -2474,12 +2820,231 @@
       if (target >= 1 && target <= 18) loadHole(target);
     }
 
+    /* ================= LIVE IN-ROUND 18-HOLE SCORECARD MODAL ================= */
+    function isHoleEntered(h, idx) {
+      if (!h) return false;
+      if (h.played === true) return true;
+      if ((idx + 1) <= activeHole) return true;
+      if (h.shot1Yards !== null && h.shot1Yards !== undefined) return true;
+      if (h.shot2Club || (h.shot2Yards !== null && h.shot2Yards !== undefined)) return true;
+      if (h.shot3Club || (h.shot3Yards !== null && h.shot3Yards !== undefined)) return true;
+      if (h.gpsPoints && Object.keys(h.gpsPoints).length > 0) return true;
+      return false;
+    }
+
+    function formatShortClub(clubName) {
+      if (!clubName) return '';
+      return clubName
+        .replace(' (43°)', '')
+        .replace(' (49°)', '')
+        .replace(' (56°)', '')
+        .replace(' (55°)', '')
+        .replace(' (60°)', '');
+    }
+
+    function openLiveScorecardModal() {
+      if (!activeRound) return;
+      stopActiveGpsWatch();
+
+      document.getElementById('liveScTitle').textContent = `${activeRound.courseName} — Live Scorecard`;
+      document.getElementById('liveScSubtitle').textContent =
+        `${activeRound.teeName} (${activeRound.rating}/${activeRound.slope}) · ${activeRound.date} · Through Hole #${activeHole}`;
+
+      const holes = activeRound.holes;
+      const teeShort = activeRound.teeName.replace(' Tees', '').toUpperCase();
+
+      // Calculate Out / In / Total for Yards & Par
+      let outYds = 0, inYds = 0, outPar = 0, inPar = 0;
+      for (let i = 0; i < 9; i++) {
+        outYds += Number(holes[i].yards || 0);
+        outPar += Number(holes[i].par || 4);
+      }
+      for (let i = 9; i < 18; i++) {
+        inYds += Number(holes[i].yards || 0);
+        inPar += Number(holes[i].par || 4);
+      }
+      const totYds = outYds + inYds;
+      const totPar = outPar + inPar;
+
+      // Track played status & running round totals
+      const playedFlags = holes.map((h, idx) => isHoleEntered(h, idx));
+      let runningScore = 0;
+      let runningPar = 0;
+      const runningScores = [];
+      const runningDiffs = [];
+
+      let outScore = 0, inScore = 0, outPlayedCount = 0, inPlayedCount = 0;
+      let outPutts = 0, inPutts = 0;
+      let outGir = 0, inGir = 0;
+      let outFw = 0, inFw = 0;
+
+      for (let i = 0; i < 18; i++) {
+        const h = holes[i];
+        if (playedFlags[i]) {
+          const sc = Number(h.score || h.par);
+          const pr = Number(h.par || 4);
+          runningScore += sc;
+          runningPar += pr;
+          runningScores[i] = runningScore;
+          const d = runningScore - runningPar;
+          runningDiffs[i] = d === 0 ? 'E' : (d > 0 ? `+${d}` : `${d}`);
+
+          if (i < 9) {
+            outScore += sc;
+            outPutts += Number(h.putts || 0);
+            if (h.gir === 'yes') outGir++;
+            if (h.fairway === 'yes') outFw++;
+            outPlayedCount++;
+          } else {
+            inScore += sc;
+            inPutts += Number(h.putts || 0);
+            if (h.gir === 'yes') inGir++;
+            if (h.fairway === 'yes') inFw++;
+            inPlayedCount++;
+          }
+        } else {
+          runningScores[i] = '';
+          runningDiffs[i] = '';
+        }
+      }
+
+      const totScoreDisplay = (outPlayedCount + inPlayedCount) > 0 ? (outScore + inScore) : '';
+      const totPuttsDisplay = (outPlayedCount + inPlayedCount) > 0 ? (outPutts + inPutts) : '';
+      const totGirDisplay = (outPlayedCount + inPlayedCount) > 0 ? (outGir + inGir) : '';
+      const totFwDisplay = (outPlayedCount + inPlayedCount) > 0 ? (outFw + inFw) : '';
+
+      function buildRowCells(renderHoleFn, outVal, inVal, totVal, hideSummaryCells) {
+        let html = '';
+        for (let i = 0; i < 9; i++) {
+          html += renderHoleFn(holes[i], i, playedFlags[i]);
+        }
+        html += `<td class="live-sc-sum-col ${hideSummaryCells ? 'live-sc-blank-sum' : ''}">${hideSummaryCells ? '' : outVal}</td>`;
+        for (let i = 9; i < 18; i++) {
+          html += renderHoleFn(holes[i], i, playedFlags[i]);
+        }
+        html += `<td class="live-sc-sum-col ${hideSummaryCells ? 'live-sc-blank-sum' : ''}">${hideSummaryCells ? '' : inVal}</td>`;
+        html += `<td class="live-sc-sum-col ${hideSummaryCells ? 'live-sc-blank-sum' : ''}">${hideSummaryCells ? '' : totVal}</td>`;
+        return html;
+      }
+
+      // Header Rows (Olive Green like your spreadsheet)
+      const holeRow = `<tr class="live-sc-olive"><th class="sticky-col">HOLE</th>${
+        buildRowCells((h) => `<th>${h.hole}</th>`, 'OUT', 'IN', 'TOT', false)
+      }</tr>`;
+
+      const teeYdsRow = `<tr class="live-sc-olive"><td class="sticky-col">${teeShort}</td>${
+        buildRowCells((h) => `<td>${h.yards}</td>`, outYds, inYds, totYds, false)
+      }</tr>`;
+
+      const hcpRow = `<tr class="live-sc-olive"><td class="sticky-col">HCP</td>${
+        buildRowCells((h) => `<td>${h.hcp}</td>`, '', '', '', false)
+      }</tr>`;
+
+      const parRow = `<tr class="live-sc-olive"><td class="sticky-col">PAR</td>${
+        buildRowCells((h) => `<td>${h.par}</td>`, outPar, inPar, totPar, false)
+      }</tr>`;
+
+      // Score Row
+      const scoreRow = `<tr class="live-sc-white"><td class="sticky-col">Score</td>${
+        buildRowCells((h, i, played) => {
+          if (!played) return `<td></td>`;
+          const diff = Number(h.score) - Number(h.par);
+          const cls = diff < 0 ? 'score-birdie' : (diff > 0 ? 'score-bogey' : '');
+          return `<td class="${cls}">${h.score}</td>`;
+        }, outPlayedCount > 0 ? outScore : '', inPlayedCount > 0 ? inScore : '', totScoreDisplay, false)
+      }</tr>`;
+
+      // Putts Row
+      const puttsRow = `<tr class="live-sc-alt"><td class="sticky-col">Putts</td>${
+        buildRowCells((h, i, played) => `<td>${played ? h.putts : ''}</td>`,
+          outPlayedCount > 0 ? outPutts : '', inPlayedCount > 0 ? inPutts : '', totPuttsDisplay, false)
+      }</tr>`;
+
+      // Green in reg Row
+      const girRow = `<tr class="live-sc-white"><td class="sticky-col">Green in reg</td>${
+        buildRowCells((h, i, played) => {
+          if (!played) return `<td></td>`;
+          return `<td>${h.gir === 'yes' ? 'Yes' : 'No'}</td>`;
+        }, outPlayedCount > 0 ? outGir : '', inPlayedCount > 0 ? inGir : '', totGirDisplay, false)
+      }</tr>`;
+
+      // Fairway hit Row
+      const fwRow = `<tr class="live-sc-alt"><td class="sticky-col">Fairway hit</td>${
+        buildRowCells((h, i, played) => {
+          if (!played) return `<td></td>`;
+          if (h.fairway === 'na') return `<td>N/A</td>`;
+          return `<td>${h.fairway === 'yes' ? 'Yes' : 'No'}</td>`;
+        }, outPlayedCount > 0 ? outFw : '', inPlayedCount > 0 ? inFw : '', totFwDisplay, false)
+      }</tr>`;
+
+      // Running Score for Round
+      const runScoreRow = `<tr class="live-sc-running"><td class="sticky-col">Score for Round</td>${
+        buildRowCells((h, i) => `<td>${runningScores[i]}</td>`, '', '', totScoreDisplay, false)
+      }</tr>`;
+
+      // Running Over/Under Par for Round
+      const totDiffFinal = (outPlayedCount + inPlayedCount) > 0
+        ? runningDiffs[playedFlags.lastIndexOf(true)]
+        : '';
+      const runParRow = `<tr class="live-sc-running"><td class="sticky-col">Over/Under Par for Round</td>${
+        buildRowCells((h, i) => `<td>${runningDiffs[i]}</td>`, '', '', totDiffFinal, false)
+      }</tr>`;
+
+      // Shot 1, 2, 3 Rows (Club & Yardage)
+      const shot1ClubRow = `<tr class="live-sc-shot-hdr"><td class="sticky-col">Tee Shot (Club)</td>${
+        buildRowCells((h, i, played) => `<td>${played ? formatShortClub(h.teeClub) : ''}</td>`, '', '', '', true)
+      }</tr>`;
+      const shot1YdsRow = `<tr class="live-sc-shot-yds"><td class="sticky-col">Yardage</td>${
+        buildRowCells((h, i, played) => `<td>${played && h.shot1Yards ? h.shot1Yards : ''}</td>`, '', '', '', true)
+      }</tr>`;
+
+      const shot2ClubRow = `<tr class="live-sc-shot-hdr"><td class="sticky-col">2nd Shot (Club)</td>${
+        buildRowCells((h, i, played) => `<td>${played ? formatShortClub(h.shot2Club) : ''}</td>`, '', '', '', true)
+      }</tr>`;
+      const shot2YdsRow = `<tr class="live-sc-shot-yds"><td class="sticky-col">Yardage</td>${
+        buildRowCells((h, i, played) => `<td>${played && h.shot2Yards ? h.shot2Yards : ''}</td>`, '', '', '', true)
+      }</tr>`;
+
+      const shot3ClubRow = `<tr class="live-sc-shot-hdr"><td class="sticky-col">3rd Shot (Club)</td>${
+        buildRowCells((h, i, played) => `<td>${played ? formatShortClub(h.shot3Club) : ''}</td>`, '', '', '', true)
+      }</tr>`;
+      const shot3YdsRow = `<tr class="live-sc-shot-yds"><td class="sticky-col">Yardage</td>${
+        buildRowCells((h, i, played) => `<td>${played && h.shot3Yards ? h.shot3Yards : ''}</td>`, '', '', '', true)
+      }</tr>`;
+
+      document.getElementById('liveScorecardTable').innerHTML = `
+        <thead>
+          ${holeRow}
+        </thead>
+        <tbody>
+          ${teeYdsRow}
+          ${hcpRow}
+          ${parRow}
+          ${scoreRow}
+          ${puttsRow}
+          ${girRow}
+          ${fwRow}
+          ${runScoreRow}
+          ${runParRow}
+          ${shot1ClubRow}
+          ${shot1YdsRow}
+          ${shot2ClubRow}
+          ${shot2YdsRow}
+          ${shot3ClubRow}
+          ${shot3YdsRow}
+        </tbody>
+      `;
+
+      document.getElementById('liveScorecardModal').style.display = 'block';
+    }
+
     /* ================= SUMMARY, MATRIX, ROUNDS & SYNC ================= */
     function closeModal(id) {
       document.getElementById(id).style.display = 'none';
     }
 
     function openSummary() {
+      stopActiveGpsWatch();
       let rnd = activeRound;
       if (!rnd) {
         const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
@@ -2672,7 +3237,7 @@
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
-        version: "3.6",
+        version: "3.7",
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         customPhotoOverrides: customPhotoOverrides,
