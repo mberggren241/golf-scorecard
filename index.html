@@ -1471,6 +1471,47 @@
       text-overflow: ellipsis;
       max-width: 125px;
     }
+    /* v3.9 Course-Specific GPS Selector + Manual/Auto Toggle */
+    .sync-gps-controls {
+      margin: 12px 0 6px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .gps-mode-toggle {
+      display: inline-flex;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0f172a;
+      margin-left: auto;
+    }
+    .gps-mode-btn {
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .gps-mode-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .sync-gps-manual-input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #38bdf8;
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #0f172a;
+      background: #f0f9ff;
+    }
   </style>
 </head>
 <body>
@@ -1814,7 +1855,28 @@
         </div>
         <div id="exportStatusMsg" class="sync-status-msg"></div>
       </div>
-<!-- v3.9 18-Hole GPS Coordinate Capture Grid -->
+
+      <!-- v3.9 Course-Specific GPS Selector + Manual/Auto Toggle -->
+      <div class="sync-gps-controls">
+        <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:180px;">
+          <label for="syncGpsCourseSelect" style="font-size: 12px; font-weight: 700; color: #86efac; white-space: nowrap;">
+            GPS Grid For:
+          </label>
+          <select id="syncGpsCourseSelect" class="club-select" style="padding: 8px 10px; font-size: 13px;" onchange="onSyncGpsCourseChange()">
+          </select>
+        </div>
+
+        <div class="gps-mode-toggle" role="group" aria-label="GPS Entry Mode">
+          <button type="button" id="btnGpsModeAuto" class="gps-mode-btn active" onclick="setSyncGpsMode('auto')">
+            System Calculated
+          </button>
+          <button type="button" id="btnGpsModeManual" class="gps-mode-btn" onclick="setSyncGpsMode('manual')">
+            Manual Entry
+          </button>
+        </div>
+      </div>
+
+      <!-- v3.9 18-Hole GPS Coordinate Capture Grid -->
       <div class="sync-gps-table-wrap">
         <table class="sync-gps-table" id="syncGpsGridTable">
           <thead>
@@ -2777,8 +2839,8 @@
         btn.classList.toggle('active', ['yes', 'no'][idx] === h.gir);
       });
 
-     document.getElementById('puttsVal').textContent = h.putts;
-    document.getElementById('scoreVal').textContent = h.score;
+      document.getElementById('puttsVal').textContent = h.putts;
+      document.getElementById('scoreVal').textContent = h.score;
 
       renderHoleNav();
       saveActiveRound();
@@ -2824,13 +2886,15 @@
             h.gpsPoints.frontGreen.lat, h.gpsPoints.frontGreen.lng
           );
         }
-     } else if (targetType === 'frontGreen') {
+      } else if (targetType === 'frontGreen') {
         h.gpsPoints.frontGreen = { lat: fix.lat, lng: fix.lng, accFt: fix.accFt };
         loadHoleGpsGridData();
-        const savedHoleCoord = holeGpsGridData[h.hole];
+        const activeCourseKey = (activeRound && activeRound.courseKey) ? activeRound.courseKey : getActiveCourseKeyForGps();
+        const courseGrid = getHoleGpsForCourse(activeCourseKey);
+        const savedHoleCoord = courseGrid[h.hole];
 
         if (savedHoleCoord && savedHoleCoord.includes(',')) {
-          // Current hole has a saved GPS coordinate in the grid
+          // Current hole has a saved GPS coordinate for this course
           const parts = savedHoleCoord.split(',').map(s => parseFloat(s.trim()));
           if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
             h.calcHoleDistance = haversineYards(parts[0], parts[1], fix.lat, fix.lng);
@@ -2849,7 +2913,7 @@
             h.calcHoleDistance = cardYds;
           }
         }
-       } else {
+      } else {
         const prevKey = `p${shotNum - 1}`;
         const pointKey = `p${shotNum}`;
         const fieldName = `shot${shotNum}Yards`;
@@ -3576,7 +3640,9 @@
       loadHoleGpsGridData();
       const customCount = Object.keys(customCourses).length;
       const guideCount = Object.keys(getAllGuides()).length;
-      const gpsCount = Object.keys(holeGpsGridData).length;
+      const gpsCount = Object.values(courseGpsGrids).reduce((total, grid) => {
+        return total + (grid && typeof grid === 'object' ? Object.keys(grid).length : 0);
+      }, 0);
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       document.getElementById('syncInventoryInfo').textContent =
         `Stored on device: ${customCount} custom course(s) · ${guideCount} guide(s) · ${gpsCount} GPS hole(s) · ${hist.length} saved round(s)`;
@@ -3589,7 +3655,7 @@
       el.style.display = 'block';
     }
 
-function buildFullSyncPayload() {
+    function buildFullSyncPayload() {
       loadHoleGpsGridData();
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
@@ -3598,7 +3664,7 @@ function buildFullSyncPayload() {
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         customPhotoOverrides: customPhotoOverrides,
-        holeGpsGridData: holeGpsGridData,
+        courseGpsGrids: courseGpsGrids,
         customGuides: customGuides,
         roundHistory: hist,
         activeRound: activeRound
@@ -3739,7 +3805,7 @@ function buildFullSyncPayload() {
           guidesAdded = 1;
           lastImportedGuideKey = normG.key;
         }
-        else if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides || parsed.customGuides || parsed.holeGpsGridData) {
+        else if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides || parsed.customGuides || parsed.holeGpsGridData || parsed.courseGpsGrids) {
           if (parsed.customCourses && typeof parsed.customCourses === 'object') {
             Object.entries(parsed.customCourses).forEach(([k, cObj]) => {
               const norm = normalizeSingleCourse(Object.assign({ key: k }, cObj));
@@ -3763,23 +3829,36 @@ function buildFullSyncPayload() {
             saveCustomGuides();
           }
 
-         if (parsed.customPhotoOverrides && typeof parsed.customPhotoOverrides === 'object') {
+          if (parsed.customPhotoOverrides && typeof parsed.customPhotoOverrides === 'object') {
             Object.assign(customPhotoOverrides, parsed.customPhotoOverrides);
             saveCustomPhotoOverrides();
           }
 
-          if (parsed.holeGpsGridData && typeof parsed.holeGpsGridData === 'object') {
+          if (parsed.courseGpsGrids && typeof parsed.courseGpsGrids === 'object') {
             loadHoleGpsGridData();
-            Object.entries(parsed.holeGpsGridData).forEach(([hNum, coordStr]) => {
-              if (coordStr) {
-                holeGpsGridData[hNum] = coordStr;
+            Object.entries(parsed.courseGpsGrids).forEach(([cKey, holesObj]) => {
+              if (holesObj && typeof holesObj === 'object') {
+                if (!courseGpsGrids[cKey]) courseGpsGrids[cKey] = {};
+                Object.entries(holesObj).forEach(([hNum, coordStr]) => {
+                  if (coordStr) courseGpsGrids[cKey][hNum] = coordStr;
+                });
               }
+            });
+            saveHoleGpsGridData();
+            renderSyncGpsGrid();
+          } else if (parsed.holeGpsGridData && typeof parsed.holeGpsGridData === 'object') {
+            // Backward compatibility for older global sync backups
+            loadHoleGpsGridData();
+            const targetKey = getActiveCourseKeyForGps();
+            if (!courseGpsGrids[targetKey]) courseGpsGrids[targetKey] = {};
+            Object.entries(parsed.holeGpsGridData).forEach(([hNum, coordStr]) => {
+              if (coordStr) courseGpsGrids[targetKey][hNum] = coordStr;
             });
             saveHoleGpsGridData();
             renderSyncGpsGrid();
           }
 
-if (Array.isArray(parsed.roundHistory)) {
+          if (Array.isArray(parsed.roundHistory)) {
             const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
             parsed.roundHistory.forEach(r => {
               if (r && r.id && Array.isArray(r.holes) && r.holes.length === 18) {
@@ -3845,27 +3924,153 @@ if (Array.isArray(parsed.roundHistory)) {
         showStatus('importStatusMsg', 'Import error: ' + e.message, true);
       }
     }
-/* ================= v3.9 SYNC SCREEN 18-HOLE GPS GRID ================= */
-    const STORAGE_HOLE_GPS_GRID = "golf_scorecard_hole_gps_grid_v1";
-    let holeGpsGridData = {};
+
+    /* ================= v3.9 COURSE-SPECIFIC 18-HOLE GPS GRID ================= */
+    const STORAGE_HOLE_GPS_GRID = "golf_scorecard_hole_gps_grid_v1"; // Legacy global key (auto-migrated)
+    const STORAGE_COURSE_GPS_GRIDS = "golf_scorecard_course_gps_grids_v2";
+    let courseGpsGrids = {};   // { courseKey: { "1": "lat, lng", ... } }
+    let selectedSyncGpsCourseKey = null;
+    let syncGpsEntryMode = 'auto'; // 'auto' = System Calculated, 'manual' = Manual Entry
+
+    function getActiveCourseKeyForGps() {
+      if (activeRound && activeRound.courseKey) return activeRound.courseKey;
+      if (typeof selectedCourseKey !== 'undefined' && selectedCourseKey) return selectedCourseKey;
+      const allKeys = Object.keys(getAllCoursesMap());
+      return allKeys[0] || 'default';
+    }
+
+    function getAllCoursesMap() {
+      return getAllCourses();
+    }
 
     function loadHoleGpsGridData() {
       try {
-        const raw = localStorage.getItem(STORAGE_HOLE_GPS_GRID);
-        holeGpsGridData = raw ? JSON.parse(raw) : {};
+        const rawV2 = localStorage.getItem(STORAGE_COURSE_GPS_GRIDS);
+        courseGpsGrids = rawV2 ? JSON.parse(rawV2) : {};
+
+        // Auto-migrate any old global v1 coordinates once into the active course
+        const rawV1 = localStorage.getItem(STORAGE_HOLE_GPS_GRID);
+        if (rawV1) {
+          const oldGlobal = JSON.parse(rawV1);
+          if (oldGlobal && typeof oldGlobal === 'object' && Object.keys(oldGlobal).length > 0) {
+            const fallbackKey = getActiveCourseKeyForGps();
+            if (!courseGpsGrids[fallbackKey] || Object.keys(courseGpsGrids[fallbackKey]).length === 0) {
+              courseGpsGrids[fallbackKey] = oldGlobal;
+              saveHoleGpsGridData();
+            }
+          }
+          localStorage.removeItem(STORAGE_HOLE_GPS_GRID);
+        }
       } catch (e) {
-        holeGpsGridData = {};
+        courseGpsGrids = {};
       }
     }
 
     function saveHoleGpsGridData() {
       try {
-        localStorage.setItem(STORAGE_HOLE_GPS_GRID, JSON.stringify(holeGpsGridData));
+        localStorage.setItem(STORAGE_COURSE_GPS_GRIDS, JSON.stringify(courseGpsGrids));
       } catch (e) {}
+    }
+
+    function getHoleGpsForCourse(courseKey) {
+      if (!courseKey) courseKey = getActiveCourseKeyForGps();
+      if (!courseGpsGrids[courseKey] || typeof courseGpsGrids[courseKey] !== 'object') {
+        courseGpsGrids[courseKey] = {};
+      }
+      return courseGpsGrids[courseKey];
+    }
+
+    function populateSyncGpsCourseDropdown() {
+      const sel = document.getElementById('syncGpsCourseSelect');
+      if (!sel) return;
+      const allCourses = getAllCoursesMap();
+      const keys = Object.keys(allCourses);
+
+      if (!selectedSyncGpsCourseKey || !allCourses[selectedSyncGpsCourseKey]) {
+        selectedSyncGpsCourseKey = getActiveCourseKeyForGps();
+      }
+
+      sel.innerHTML = keys.map(k => {
+        const c = allCourses[k];
+        const label = c.location ? `${c.name} (${c.location})` : (c.name || k);
+        const count = Object.keys(courseGpsGrids[k] || {}).length;
+        const badge = count > 0 ? ` [${count} GPS]` : '';
+        return `<option value="${k}" ${k === selectedSyncGpsCourseKey ? 'selected' : ''}>${label}${badge}</option>`;
+      }).join('');
+    }
+
+    function onSyncGpsCourseChange() {
+      const sel = document.getElementById('syncGpsCourseSelect');
+      if (sel && sel.value) {
+        selectedSyncGpsCourseKey = sel.value;
+        renderSyncGpsGrid();
+      }
+    }
+
+    function setSyncGpsMode(mode) {
+      syncGpsEntryMode = mode === 'manual' ? 'manual' : 'auto';
+      const autoBtn = document.getElementById('btnGpsModeAuto');
+      const manualBtn = document.getElementById('btnGpsModeManual');
+      if (autoBtn) autoBtn.classList.toggle('active', syncGpsEntryMode === 'auto');
+      if (manualBtn) manualBtn.classList.toggle('active', syncGpsEntryMode === 'manual');
+
+      const statusEl = document.getElementById('syncGpsStatusMsg');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        if (syncGpsEntryMode === 'manual') {
+          statusEl.style.color = '#38bdf8';
+          statusEl.textContent = 'Manual Entry active: type or paste "lat, lng" in any hole box.';
+        } else {
+          statusEl.style.color = '#86efac';
+          statusEl.textContent = 'System Calculated active: tap any Hole # to lock device GPS.';
+        }
+      }
+      renderSyncGpsGrid();
+    }
+
+    function saveManualHoleGps(holeNum, rawValue) {
+      loadHoleGpsGridData();
+      const targetCourseKey = selectedSyncGpsCourseKey || getActiveCourseKeyForGps();
+      const grid = getHoleGpsForCourse(targetCourseKey);
+      const val = (rawValue || '').trim();
+      const statusEl = document.getElementById('syncGpsStatusMsg');
+
+      if (!val) {
+        delete grid[holeNum];
+        saveHoleGpsGridData();
+        populateSyncGpsCourseDropdown();
+        updateSyncInventoryText();
+        const btnCell = document.getElementById(`syncHoleBtn_${holeNum}`);
+        if (btnCell) btnCell.classList.remove('has-gps');
+        return;
+      }
+
+      grid[holeNum] = val;
+      saveHoleGpsGridData();
+      populateSyncGpsCourseDropdown();
+      updateSyncInventoryText();
+
+      const btnCell = document.getElementById(`syncHoleBtn_${holeNum}`);
+      if (btnCell) btnCell.classList.add('has-gps');
+
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        if (val.includes(',')) {
+          statusEl.style.color = '#34d399';
+          statusEl.textContent = `✓ Saved Hole #${holeNum} coordinates: ${val}`;
+        } else {
+          statusEl.style.color = '#fbbf24';
+          statusEl.textContent = `Saved Hole #${holeNum}, but format should be "lat, lng" (with a comma).`;
+        }
+      }
     }
 
     function renderSyncGpsGrid() {
       loadHoleGpsGridData();
+      populateSyncGpsCourseDropdown();
+
+      const targetCourseKey = selectedSyncGpsCourseKey || getActiveCourseKeyForGps();
+      const grid = getHoleGpsForCourse(targetCourseKey);
       const tbody = document.getElementById('syncGpsGridBody');
       if (!tbody) return;
       let html = '';
@@ -3873,15 +4078,23 @@ if (Array.isArray(parsed.roundHistory)) {
       for (let i = 1; i <= 9; i++) {
         const leftHole = i;
         const rightHole = i + 9;
-        const leftCoord = holeGpsGridData[leftHole] || '';
-        const rightCoord = holeGpsGridData[rightHole] || '';
+        const leftCoord = grid[leftHole] || '';
+        const rightCoord = grid[rightHole] || '';
+
+        const leftCellContent = syncGpsEntryMode === 'manual'
+          ? `<input type="text" class="sync-gps-manual-input" value="${leftCoord}" placeholder="lat, lng" onblur="saveManualHoleGps(${leftHole}, this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">`
+          : leftCoord;
+
+        const rightCellContent = syncGpsEntryMode === 'manual'
+          ? `<input type="text" class="sync-gps-manual-input" value="${rightCoord}" placeholder="lat, lng" onblur="saveManualHoleGps(${rightHole}, this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">`
+          : rightCoord;
 
         html += `
           <tr>
             <td class="sync-hole-btn-cell ${leftCoord ? 'has-gps' : ''}" id="syncHoleBtn_${leftHole}" onclick="captureSyncHoleGps(${leftHole})">${leftHole}</td>
-            <td class="sync-gps-coord-cell" id="syncHoleCoord_${leftHole}">${leftCoord}</td>
+            <td class="sync-gps-coord-cell" id="syncHoleCoord_${leftHole}">${leftCellContent}</td>
             <td class="sync-hole-btn-cell ${rightCoord ? 'has-gps' : ''}" id="syncHoleBtn_${rightHole}" onclick="captureSyncHoleGps(${rightHole})">${rightHole}</td>
-            <td class="sync-gps-coord-cell" id="syncHoleCoord_${rightHole}">${rightCoord}</td>
+            <td class="sync-gps-coord-cell" id="syncHoleCoord_${rightHole}">${rightCellContent}</td>
           </tr>
         `;
       }
@@ -3889,10 +4102,22 @@ if (Array.isArray(parsed.roundHistory)) {
     }
 
     function captureSyncHoleGps(holeNum) {
-      if (holeGpsGridData[holeNum]) {
-        if (confirm(`Clear saved GPS coordinates for Hole #${holeNum}?`)) {
-          delete holeGpsGridData[holeNum];
+      if (syncGpsEntryMode === 'manual') {
+        const inputEl = document.querySelector(`#syncHoleCoord_${holeNum} input`);
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      loadHoleGpsGridData();
+      const targetCourseKey = selectedSyncGpsCourseKey || getActiveCourseKeyForGps();
+      const grid = getHoleGpsForCourse(targetCourseKey);
+      const courseName = (getAllCoursesMap()[targetCourseKey]?.name) || targetCourseKey;
+
+      if (grid[holeNum]) {
+        if (confirm(`Clear saved GPS coordinates for ${courseName} — Hole #${holeNum}?`)) {
+          delete grid[holeNum];
           saveHoleGpsGridData();
+          updateSyncInventoryText();
           renderSyncGpsGrid();
         }
         return;
@@ -3911,7 +4136,7 @@ if (Array.isArray(parsed.roundHistory)) {
       if (coordCell) coordCell.textContent = 'Locking...';
       if (statusEl) {
         statusEl.style.color = '#fbbf24';
-        statusEl.textContent = `🛰️ Locking Hole #${holeNum} GPS (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)...`;
+        statusEl.textContent = `🛰️ Locking ${courseName} Hole #${holeNum} GPS (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)...`;
         statusEl.style.display = 'block';
       }
 
@@ -3923,12 +4148,13 @@ if (Array.isArray(parsed.roundHistory)) {
             navigator.geolocation.clearWatch(watchId);
             const lat = pos.coords.latitude.toFixed(6);
             const lng = pos.coords.longitude.toFixed(6);
-            holeGpsGridData[holeNum] = `${lat}, ${lng}`;
+            grid[holeNum] = `${lat}, ${lng}`;
             saveHoleGpsGridData();
+            updateSyncInventoryText();
             renderSyncGpsGrid();
             if (statusEl) {
               statusEl.style.color = '#34d399';
-              statusEl.textContent = `✓ Hole #${holeNum} locked (±${accFt} ft): ${lat}, ${lng}`;
+              statusEl.textContent = `✓ ${courseName} Hole #${holeNum} locked (±${accFt} ft): ${lat}, ${lng}`;
             }
           } else if (coordCell) {
             coordCell.textContent = `±${accFt}ft...`;
@@ -3939,12 +4165,13 @@ if (Array.isArray(parsed.roundHistory)) {
           renderSyncGpsGrid();
           if (statusEl) {
             statusEl.style.color = '#f87171';
-            statusEl.textContent = `Unable to lock GPS for Hole #${holeNum}. Check Location permissions.`;
+            statusEl.textContent = `Unable to lock GPS for ${courseName} Hole #${holeNum}. Check Location permissions.`;
           }
         },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
       );
     }
+
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
