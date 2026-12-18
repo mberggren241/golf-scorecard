@@ -1567,10 +1567,10 @@
           Tee box
         </button>
         <button type="button" id="btnFrontGreen" class="tg-btn" onclick="toggleFrontGreenGps()">
-          Front of Green
+          Distance to Green
         </button>
         <div class="tg-distance-box" id="holeDistanceBox">
-          <span class="tg-distance-label">Hole Distance</span>
+          <span class="tg-distance-label">Distance to Green</span>
           <span class="tg-distance-val" id="holeDistanceVal">--</span>
         </div>
       </div>
@@ -2758,20 +2758,13 @@
       greenBtn.classList.remove('locking');
       if (h.gpsPoints.frontGreen) {
         greenBtn.classList.add('locked');
-        greenBtn.textContent = '✓ Green Set';
+        greenBtn.textContent = '✓ Dist Set';
       } else {
         greenBtn.classList.remove('locked');
-        greenBtn.textContent = 'Front of Green';
+        greenBtn.textContent = 'Distance to Green';
       }
 
-      if (h.gpsPoints.p0 && h.gpsPoints.frontGreen) {
-        const yds = haversineYards(
-          h.gpsPoints.p0.lat, h.gpsPoints.p0.lng,
-          h.gpsPoints.frontGreen.lat, h.gpsPoints.frontGreen.lng
-        );
-        h.calcHoleDistance = yds;
-        distVal.textContent = `${yds} yds`;
-      } else if (h.calcHoleDistance !== null && h.calcHoleDistance !== undefined) {
+      if (h.calcHoleDistance !== null && h.calcHoleDistance !== undefined) {
         distVal.textContent = `${h.calcHoleDistance} yds`;
       } else {
         distVal.textContent = '--';
@@ -2831,15 +2824,32 @@
             h.gpsPoints.frontGreen.lat, h.gpsPoints.frontGreen.lng
           );
         }
-      } else if (targetType === 'frontGreen') {
+     } else if (targetType === 'frontGreen') {
         h.gpsPoints.frontGreen = { lat: fix.lat, lng: fix.lng, accFt: fix.accFt };
-        if (h.gpsPoints.p0) {
-          h.calcHoleDistance = haversineYards(
-            h.gpsPoints.p0.lat, h.gpsPoints.p0.lng,
-            h.gpsPoints.frontGreen.lat, h.gpsPoints.frontGreen.lng
-          );
+        loadHoleGpsGridData();
+        const savedHoleCoord = holeGpsGridData[h.hole];
+
+        if (savedHoleCoord && savedHoleCoord.includes(',')) {
+          // Current hole has a saved GPS coordinate in the grid
+          const parts = savedHoleCoord.split(',').map(s => parseFloat(s.trim()));
+          if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            h.calcHoleDistance = haversineYards(parts[0], parts[1], fix.lat, fix.lng);
+          }
+        } else {
+          // Else: Current Hole's Scorecard Yardage minus distance traveled from Tee box
+          const cardYds = Number(h.yards || 0);
+          if (h.gpsPoints.p0) {
+            const traveled = haversineYards(
+              h.gpsPoints.p0.lat, h.gpsPoints.p0.lng,
+              fix.lat, fix.lng
+            );
+            h.calcHoleDistance = Math.max(0, cardYds - traveled);
+          } else {
+            // If Tee box wasn't set yet, fall back to full scorecard yardage
+            h.calcHoleDistance = cardYds;
+          }
         }
-      } else {
+       } else {
         const prevKey = `p${shotNum - 1}`;
         const pointKey = `p${shotNum}`;
         const fieldName = `shot${shotNum}Yards`;
