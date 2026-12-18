@@ -69,7 +69,7 @@
     .welcome-title {
       font-size: 25px;
       font-weight: 700;
-      font-: italic;
+      font-style: italic;
       color: #ffffff;
       text-shadow: 0 2px 4px rgba(0,0,0,0.4);
     }
@@ -1036,7 +1036,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      list-: none;
+      list-style: none;
     }
     .guide-note-summary::-webkit-details-marker {
       display: none;
@@ -1343,7 +1343,7 @@
       cursor: pointer;
     }
 
-    /* Sync & Course Manager s */
+    /* Sync & Course Managers */
     .sync-section {
       background: #07150f;
       border: 1px solid var(--card-border);
@@ -2784,16 +2784,16 @@
         btn.classList.toggle('active', ['yes', 'no'][idx] === h.gir);
       });
 
-      ById('puttsVal').textContent = h.putts;
-      ById('scoreVal').textContent = h.score;
+     document.getElementById('puttsVal').textContent = h.putts;
+    document.getElementById('scoreVal').textContent = h.score;
 
       renderHoleNav();
       saveActiveRound();
     }
 
     function updateHitDisplay(shotNum, yards) {
-      const box = ById(`hitDisplay${shotNum}`);
-      const btn = ById(`calcBtn${shotNum}`);
+      const box = document.getElementById(`hitDisplay${shotNum}`);
+      const btn = document.getElementById(`calcBtn${shotNum}`);
       btn.classList.remove('locking');
       btn.textContent = 'Calc Distance';
       if (yards !== null && yards !== undefined && !isNaN(yards)) {
@@ -2872,20 +2872,20 @@
 
       stopActiveGpsWatch();
 
-      const banner = ById('gpsLockBanner');
-      const lockText = ById('gpsLockText');
-      const overrideBtn = ById('gpsOverrideBtn');
+      const banner = document.getElementById('gpsLockBanner');
+      const lockText = document.getElementById('gpsLockText');
+      const overrideBtn = document.getElementById('gpsOverrideBtn');
 
       banner.classList.add('visible');
       lockText.textContent = `🛰️ Acquiring satellites (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)...`;
       overrideBtn.style.display = 'none';
 
       if (targetType === 'p0') {
-        const teeBtn = ById('btnTeeBox');
+        const teeBtn = document.getElementById('btnTeeBox');
         teeBtn.classList.add('locking');
         teeBtn.textContent = 'Locking...';
       } else if (targetType === 'frontGreen') {
-        const greenBtn = ById('btnFrontGreen');
+        const greenBtn = document.getElementById('btnFrontGreen');
         greenBtn.classList.add('locking');
         greenBtn.textContent = 'Locking...';
       } else {
@@ -3563,11 +3563,13 @@
     }
 
     function updateSyncInventoryText() {
+      loadHoleGpsGridData();
       const customCount = Object.keys(customCourses).length;
       const guideCount = Object.keys(getAllGuides()).length;
+      const gpsCount = Object.keys(holeGpsGridData).length;
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       document.getElementById('syncInventoryInfo').textContent =
-        `Stored on device: ${customCount} custom course(s) · ${guideCount} guide(s) · ${hist.length} saved round(s)`;
+        `Stored on device: ${customCount} custom course(s) · ${guideCount} guide(s) · ${gpsCount} GPS hole(s) · ${hist.length} saved round(s)`;
     }
 
     function showStatus(elId, msg, isError) {
@@ -3577,7 +3579,8 @@
       el.style.display = 'block';
     }
 
-    function buildFullSyncPayload() {
+function buildFullSyncPayload() {
+      loadHoleGpsGridData();
       const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
       return {
         app: "golf-scorecard",
@@ -3585,6 +3588,7 @@
         exportedAt: new Date().toISOString(),
         customCourses: customCourses,
         customPhotoOverrides: customPhotoOverrides,
+        holeGpsGridData: holeGpsGridData,
         customGuides: customGuides,
         roundHistory: hist,
         activeRound: activeRound
@@ -3725,7 +3729,7 @@
           guidesAdded = 1;
           lastImportedGuideKey = normG.key;
         }
-        else if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides || parsed.customGuides) {
+        else if (parsed.customCourses || parsed.roundHistory || parsed.activeRound || parsed.customPhotoOverrides || parsed.customGuides || parsed.holeGpsGridData) {
           if (parsed.customCourses && typeof parsed.customCourses === 'object') {
             Object.entries(parsed.customCourses).forEach(([k, cObj]) => {
               const norm = normalizeSingleCourse(Object.assign({ key: k }, cObj));
@@ -3749,12 +3753,23 @@
             saveCustomGuides();
           }
 
-          if (parsed.customPhotoOverrides && typeof parsed.customPhotoOverrides === 'object') {
+         if (parsed.customPhotoOverrides && typeof parsed.customPhotoOverrides === 'object') {
             Object.assign(customPhotoOverrides, parsed.customPhotoOverrides);
             saveCustomPhotoOverrides();
           }
 
-          if (Array.isArray(parsed.roundHistory)) {
+          if (parsed.holeGpsGridData && typeof parsed.holeGpsGridData === 'object') {
+            loadHoleGpsGridData();
+            Object.entries(parsed.holeGpsGridData).forEach(([hNum, coordStr]) => {
+              if (coordStr) {
+                holeGpsGridData[hNum] = coordStr;
+              }
+            });
+            saveHoleGpsGridData();
+            renderSyncGpsGrid();
+          }
+
+if (Array.isArray(parsed.roundHistory)) {
             const hist = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
             parsed.roundHistory.forEach(r => {
               if (r && r.id && Array.isArray(r.holes) && r.holes.length === 18) {
