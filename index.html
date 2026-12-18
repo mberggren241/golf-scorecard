@@ -2776,6 +2776,7 @@
         pill.className = `hole-pill ${h.hole === activeHole ? 'active' : ''}`;
         pill.onclick = () => loadHole(h.hole);
         pill.innerHTML = `<span class="h-num">#${h.hole}</span><span class="h-par">P${h.par}</span>`;
+       pill.innerHTML = `<span class="h-num">#${h.hole}</span><span class="h-par">Par ${h.par}</span>`;
         nav.appendChild(pill);
       });
     }
