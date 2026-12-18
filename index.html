@@ -1814,7 +1814,21 @@
         </div>
         <div id="exportStatusMsg" class="sync-status-msg"></div>
       </div>
-
+<!-- v3.9 18-Hole GPS Coordinate Capture Grid -->
+      <div class="sync-gps-table-wrap">
+        <table class="sync-gps-table" id="syncGpsGridTable">
+          <thead>
+            <tr>
+              <th>Hole #</th>
+              <th>GPS Coordinates</th>
+              <th>Hole #</th>
+              <th>GPS Coordinates</th>
+            </tr>
+          </thead>
+          <tbody id="syncGpsGridBody"></tbody>
+        </table>
+      </div>
+      <div id="syncGpsStatusMsg" class="sync-status-msg" style="margin-bottom:8px; text-align:center;"></div>
       <div id="syncInventoryInfo" style="font-size:12px; color:#a7f3d0; text-align:center; margin-bottom:12px;"></div>
 
       <button type="button" class="nav-action-btn" style="width:100%;" onclick="closeModal('syncModal')">Return</button>
@@ -2770,16 +2784,16 @@
         btn.classList.toggle('active', ['yes', 'no'][idx] === h.gir);
       });
 
-      document.getElementById('puttsVal').textContent = h.putts;
-      document.getElementById('scoreVal').textContent = h.score;
+      ById('puttsVal').textContent = h.putts;
+      ById('scoreVal').textContent = h.score;
 
       renderHoleNav();
       saveActiveRound();
     }
 
     function updateHitDisplay(shotNum, yards) {
-      const box = document.getElementById(`hitDisplay${shotNum}`);
-      const btn = document.getElementById(`calcBtn${shotNum}`);
+      const box = ById(`hitDisplay${shotNum}`);
+      const btn = ById(`calcBtn${shotNum}`);
       btn.classList.remove('locking');
       btn.textContent = 'Calc Distance';
       if (yards !== null && yards !== undefined && !isNaN(yards)) {
@@ -2858,20 +2872,20 @@
 
       stopActiveGpsWatch();
 
-      const banner = document.getElementById('gpsLockBanner');
-      const lockText = document.getElementById('gpsLockText');
-      const overrideBtn = document.getElementById('gpsOverrideBtn');
+      const banner = ById('gpsLockBanner');
+      const lockText = ById('gpsLockText');
+      const overrideBtn = ById('gpsOverrideBtn');
 
       banner.classList.add('visible');
       lockText.textContent = `🛰️ Acquiring satellites (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)...`;
       overrideBtn.style.display = 'none';
 
       if (targetType === 'p0') {
-        const teeBtn = document.getElementById('btnTeeBox');
+        const teeBtn = ById('btnTeeBox');
         teeBtn.classList.add('locking');
         teeBtn.textContent = 'Locking...';
       } else if (targetType === 'frontGreen') {
-        const greenBtn = document.getElementById('btnFrontGreen');
+        const greenBtn = ById('btnFrontGreen');
         greenBtn.classList.add('locking');
         greenBtn.textContent = 'Locking...';
       } else {
@@ -3544,6 +3558,7 @@
       document.getElementById('importStatusMsg').style.display = 'none';
       document.getElementById('exportStatusMsg').style.display = 'none';
       updateSyncInventoryText();
+      renderSyncGpsGrid();
       document.getElementById('syncModal').style.display = 'block';
     }
 
@@ -3805,7 +3820,106 @@
         showStatus('importStatusMsg', 'Import error: ' + e.message, true);
       }
     }
+/* ================= v3.9 SYNC SCREEN 18-HOLE GPS GRID ================= */
+    const STORAGE_HOLE_GPS_GRID = "golf_scorecard_hole_gps_grid_v1";
+    let holeGpsGridData = {};
 
+    function loadHoleGpsGridData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_HOLE_GPS_GRID);
+        holeGpsGridData = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        holeGpsGridData = {};
+      }
+    }
+
+    function saveHoleGpsGridData() {
+      try {
+        localStorage.setItem(STORAGE_HOLE_GPS_GRID, JSON.stringify(holeGpsGridData));
+      } catch (e) {}
+    }
+
+    function renderSyncGpsGrid() {
+      loadHoleGpsGridData();
+      const tbody = document.getElementById('syncGpsGridBody');
+      if (!tbody) return;
+      let html = '';
+
+      for (let i = 1; i <= 9; i++) {
+        const leftHole = i;
+        const rightHole = i + 9;
+        const leftCoord = holeGpsGridData[leftHole] || '';
+        const rightCoord = holeGpsGridData[rightHole] || '';
+
+        html += `
+          <tr>
+            <td class="sync-hole-btn-cell ${leftCoord ? 'has-gps' : ''}" id="syncHoleBtn_${leftHole}" onclick="captureSyncHoleGps(${leftHole})">${leftHole}</td>
+            <td class="sync-gps-coord-cell" id="syncHoleCoord_${leftHole}">${leftCoord}</td>
+            <td class="sync-hole-btn-cell ${rightCoord ? 'has-gps' : ''}" id="syncHoleBtn_${rightHole}" onclick="captureSyncHoleGps(${rightHole})">${rightHole}</td>
+            <td class="sync-gps-coord-cell" id="syncHoleCoord_${rightHole}">${rightCoord}</td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function captureSyncHoleGps(holeNum) {
+      if (holeGpsGridData[holeNum]) {
+        if (confirm(`Clear saved GPS coordinates for Hole #${holeNum}?`)) {
+          delete holeGpsGridData[holeNum];
+          saveHoleGpsGridData();
+          renderSyncGpsGrid();
+        }
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        alert("GPS is not supported on this browser.");
+        return;
+      }
+
+      const btnCell = document.getElementById(`syncHoleBtn_${holeNum}`);
+      const coordCell = document.getElementById(`syncHoleCoord_${holeNum}`);
+      const statusEl = document.getElementById('syncGpsStatusMsg');
+
+      if (btnCell) btnCell.classList.add('locking');
+      if (coordCell) coordCell.textContent = 'Locking...';
+      if (statusEl) {
+        statusEl.style.color = '#fbbf24';
+        statusEl.textContent = `🛰️ Locking Hole #${holeNum} GPS (waiting for < ${MAX_ALLOWED_ACCURACY_FEET} ft)...`;
+        statusEl.style.display = 'block';
+      }
+
+      let watchId = null;
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const accFt = Math.round((pos.coords.accuracy || 999) * 3.28084);
+          if (accFt <= MAX_ALLOWED_ACCURACY_FEET) {
+            navigator.geolocation.clearWatch(watchId);
+            const lat = pos.coords.latitude.toFixed(6);
+            const lng = pos.coords.longitude.toFixed(6);
+            holeGpsGridData[holeNum] = `${lat}, ${lng}`;
+            saveHoleGpsGridData();
+            renderSyncGpsGrid();
+            if (statusEl) {
+              statusEl.style.color = '#34d399';
+              statusEl.textContent = `✓ Hole #${holeNum} locked (±${accFt} ft): ${lat}, ${lng}`;
+            }
+          } else if (coordCell) {
+            coordCell.textContent = `±${accFt}ft...`;
+          }
+        },
+        () => {
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          renderSyncGpsGrid();
+          if (statusEl) {
+            statusEl.style.color = '#f87171';
+            statusEl.textContent = `Unable to lock GPS for Hole #${holeNum}. Check Location permissions.`;
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    }
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
